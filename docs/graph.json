@@ -1,8 +1,19 @@
 {
   "meta": {
     "cond_loc_keys": 640,
-    "en_loc_keys_loaded": 155206,
-    "en_cond_loc_keys": 631,
+    "languages": [
+      "en",
+      "zh",
+      "ja",
+      "ko",
+      "ru",
+      "de",
+      "fr",
+      "es",
+      "pl",
+      "pt-BR"
+    ],
+    "language_count": 10,
     "game": "stellaris",
     "version": "Corona Borealis v4.6.1 (25d2)",
     "variables_loaded": 3351,
@@ -87215,5 +87226,97 @@
     "Willpower": "意志力",
     "has_distar": "遥远繁星故事包",
     "Nomads": "Nomads"
-  }
+  },
+  "lang_manifest": [
+    {
+      "code": "en",
+      "label": "English",
+      "htmlLang": "en",
+      "file": "./langs/lang_en.js",
+      "prefixes": [
+        "en"
+      ]
+    },
+    {
+      "code": "zh",
+      "label": "简体中文",
+      "htmlLang": "zh-CN",
+      "file": "./langs/lang_zh.js",
+      "prefixes": [
+        "zh"
+      ]
+    },
+    {
+      "code": "ja",
+      "label": "日本語",
+      "htmlLang": "ja",
+      "file": "./langs/lang_ja.js",
+      "prefixes": [
+        "ja"
+      ]
+    },
+    {
+      "code": "ko",
+      "label": "한국어",
+      "htmlLang": "ko",
+      "file": "./langs/lang_ko.js",
+      "prefixes": [
+        "ko"
+      ]
+    },
+    {
+      "code": "ru",
+      "label": "Русский",
+      "htmlLang": "ru",
+      "file": "./langs/lang_ru.js",
+      "prefixes": [
+        "ru"
+      ]
+    },
+    {
+      "code": "de",
+      "label": "Deutsch",
+      "htmlLang": "de",
+      "file": "./langs/lang_de.js",
+      "prefixes": [
+        "de"
+      ]
+    },
+    {
+      "code": "fr",
+      "label": "Français",
+      "htmlLang": "fr",
+      "file": "./langs/lang_fr.js",
+      "prefixes": [
+        "fr"
+      ]
+    },
+    {
+      "code": "es",
+      "label": "Español",
+      "htmlLang": "es",
+      "file": "./langs/lang_es.js",
+      "prefixes": [
+        "es"
+      ]
+    },
+    {
+      "code": "pl",
+      "label": "Polski",
+      "htmlLang": "pl",
+      "file": "./langs/lang_pl.js",
+      "prefixes": [
+        "pl"
+      ]
+    },
+    {
+      "code": "pt-BR",
+      "label": "Português (BR)",
+      "htmlLang": "pt-BR",
+      "file": "./langs/lang_pt-BR.js",
+      "prefixes": [
+        "pt"
+      ]
+    }
+  ]
 }

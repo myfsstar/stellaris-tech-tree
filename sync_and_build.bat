@@ -22,7 +22,7 @@ echo [2/2] Building Stellaris Tech Tree (with icons)...
 %PY_CMD% "%ROOT%build_stellaris.py" --icon-mode copy
 if errorlevel 1 goto :fail
 echo.
-echo [OK] Done! Open docs\stellaris\index.html to view.
+echo [OK] Done! Open docs\index.html to view.
 pause
 exit /b 0
 :fail

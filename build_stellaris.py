@@ -2243,6 +2243,321 @@ def extract_cond_loc_map(
     return cond_loc
 
 
+
+LANG_REGISTRY: dict[str, dict[str, Any]] = {
+    'english': {'code': 'en', 'label': 'English', 'htmlLang': 'en', 'prefixes': ['en'], 'order': 0},
+    'simp_chinese': {'code': 'zh', 'label': '简体中文', 'htmlLang': 'zh-CN', 'prefixes': ['zh'], 'order': 1},
+    'japanese': {'code': 'ja', 'label': '日本語', 'htmlLang': 'ja', 'prefixes': ['ja'], 'order': 2},
+    'korean': {'code': 'ko', 'label': '한국어', 'htmlLang': 'ko', 'prefixes': ['ko'], 'order': 3},
+    'russian': {'code': 'ru', 'label': 'Русский', 'htmlLang': 'ru', 'prefixes': ['ru'], 'order': 4},
+    'german': {'code': 'de', 'label': 'Deutsch', 'htmlLang': 'de', 'prefixes': ['de'], 'order': 5},
+    'french': {'code': 'fr', 'label': 'Français', 'htmlLang': 'fr', 'prefixes': ['fr'], 'order': 6},
+    'spanish': {'code': 'es', 'label': 'Español', 'htmlLang': 'es', 'prefixes': ['es'], 'order': 7},
+    'polish': {'code': 'pl', 'label': 'Polski', 'htmlLang': 'pl', 'prefixes': ['pl'], 'order': 8},
+    'braz_por': {'code': 'pt-BR', 'label': 'Português (BR)', 'htmlLang': 'pt-BR', 'prefixes': ['pt'], 'order': 9},
+}
+
+AREA_LABELS_I18N: dict[str, dict[str, str]] = {
+    'en': {'physics': 'Physics', 'society': 'Society', 'engineering': 'Engineering', 'ascension': 'Ascension'},
+    'zh': {'physics': '物理学', 'society': '社会学', 'engineering': '工程学', 'ascension': '飞升槽'},
+    'ja': {'physics': '物理学', 'society': '社会学', 'engineering': '工学', 'ascension': 'アセンション'},
+    'ko': {'physics': '물리학', 'society': '사회학', 'engineering': '공학', 'ascension': '승천'},
+    'ru': {'physics': 'Физика', 'society': 'Социология', 'engineering': 'Инженерия', 'ascension': 'Вознесение'},
+    'de': {'physics': 'Physik', 'society': 'Sozialforschung', 'engineering': 'Ingenieurwesen', 'ascension': 'Aufstieg'},
+    'fr': {'physics': 'Physique', 'society': 'Société', 'engineering': 'Ingénierie', 'ascension': 'Ascension'},
+    'es': {'physics': 'Física', 'society': 'Sociedad', 'engineering': 'Ingeniería', 'ascension': 'Ascensión'},
+    'pl': {'physics': 'Fizyka', 'society': 'Społeczeństwo', 'engineering': 'Inżynieria', 'ascension': 'Wniebowstąpienie'},
+    'pt-BR': {'physics': 'Física', 'society': 'Sociedade', 'engineering': 'Engenharia', 'ascension': 'Ascensão'},
+}
+
+UI_I18N_BASE: dict[str, dict[str, str]] = {
+    'en': {'pageTitle': 'Stellaris v4.6.1 Full Tech Tree & Ascension Graph (Auto-Parsed from Vanilla Scripts)', 'bootTitle': 'Stellaris Tech Tree & Ascension Graph', 'bootSub': 'Initializing vanilla tech topology & bilingual dictionary', 'bootLoad': 'Loading tech tree data...', 'bootIndex': 'Building dependency & localization indexes...', 'bootLayout': 'Laying out tech tree canvas...', 'bootEdges': 'Rendering edges & fitting viewport...', 'bootDone': 'Ready', 'bootFallbackDone': 'Initialized', 'navPortal': '← Portal', 'navTech': '★ Stellaris Tech Tree', 'navSubtitle': 'Auto-parsed from vanilla scripts · Offline ready', 'brandTitle': 'Stellaris v4.6.1 · Tech Tree & Ascension Graph', 'tabEng': '⚙️ Engineering', 'tabPhy': '⚛️ Physics', 'tabSoc': '🧬 Society', 'tabAsc': '⭐ Ascension Perks', 'focusOnlyOn': '🌐 Back to Full Tree', 'focusOnlyOff': '🎯 Focus Lineage Subgraph', 'searchPlaceholder': 'Search {n} techs / perks / effects (EN / ZH / ID)...', 'searchNoMatch': 'No matching nodes under current filters', 'clearSel': 'Clear', 'legendOrtho': 'Primary Ortho Line', 'legendGlow': 'Hover / Active Glow', 'legendOr': 'OR Prereq (Dashed)', 'legendCross': 'Cross-Discipline', 'legendApBoost': 'AP Weight Boost', 'legendRare': 'Rare Tech', 'legendDangerous': 'Dangerous Tech', 'centerSel': 'Center', 'fitScreen': 'Fit Tree', 'closeBtn': '✕ Close', 'jsonTitlePrefix': 'Parsed Vanilla Script JSON: ', 'footerDisclaimer': 'Unofficial fan tool · Stellaris game data & icons © Paradox Interactive AB', 'metaSub': '{ver} · {tech} Techs / {ap} Ascension Perks / {bld} Buildings / {edge} Edges (Full Tree + Lineage Focus)', 'areaZoneSuffix': ' Categories', 'allCount': 'All ({n})', 'empireMode': 'Empire', 'empSettled': '🏛️ Settled', 'empNomadic': '🚀 Nomadic', 'empAll': 'All', 'shipLabel': 'Ships', 'shipAll': 'All Ships', 'shipMech': 'Mechanical', 'shipBio': 'Bio-Ships', 'quickJump': 'Quick Jump', 'badgeNomadCompact': '🚀Nomad', 'badgeNomadFull': '🚀 Nomadic Only', 'badgeNomadTitle': 'Available to nomadic empires only', 'badgeSettledCompact': '🏛️Settled', 'badgeSettledFull': '🏛️ Settled Only', 'badgeSettledTitle': 'Available to settled empires only', 'badgeBioCompact': '🧬Bio', 'badgeBioFull': '🧬 Bio-Ship Only', 'badgeBioTitle': 'Available to bio-ship empires only', 'badgeMechCompact': '⚙️Mech', 'badgeMechFull': '⚙️ Mech-Ship Only', 'badgeMechTitle': 'Available to mechanical-ship empires only', 'pillHover': 'Hover Preview', 'pillSelected': 'Selected', 'pillApBoost': 'AP Boost', 'pillOr': 'OR Choice', 'pillCrossOut': 'Cross-Area Unlock', 'pillDown': 'Follow-up', 'pillCrossIn': 'Cross-Area Prereq', 'pillAndIn': 'AND Prereq', 'jumpToTitle': 'Smooth pan to "{name}"', 'backPillPrefix': '← Back: ', 'backPillTitle': 'Smooth pan back to "{name}"', 'crossJumpLeft': '← Go to {area}', 'crossJumpRight': 'Go to {area} →', 'crossJumpTitle': 'Switch to {area} and center on "{name}"', 'returnBtnTitle': 'Smooth pan back to previous view', 'returnPrefix': '↩ Back: ', 'returnClearTitle': 'Clear return stack', 'zoneCrossInBadge': 'Prereq', 'zoneCrossInTitle': 'Cross-Discipline Prereqs', 'zoneTierTitle': 'Tier T{t}', 'zoneCrossOutBadge': 'Next', 'zoneCrossOutTitle': 'Cross-Discipline Unlocks', 'countItems': '{n} items', 'countTechs': '{n} techs', 'subCols': '{n} cols', 'isolatedBadge': 'Isolated', 'isolatedTitle': 'Isolated Techs · No Prereqs or Follow-ups (Aligned T0→T5 · Grouped by Category)', 'levelMain': 'Level L{r} (Tier T{r})', 'levelDeep': 'Level L{r} (Deepened)', 'cardUnlockBld': '🏛️ Unlocks {name}', 'cardUnlockBldMore': ' +{n} more', 'cardUnlockItem': 'Unlocks {type}: {name}', 'cardUnlockItemMore': ' +{n} more', 'cardFallbackDesc': 'Click to view unlocks & conditions', 'tagDangerous': 'Dangerous', 'tagRare': 'Rare', 'tagRareFull': 'Rare Tech', 'tagDangerousFull': 'Dangerous Tech', 'tagReqAp': 'Req ≥{n} APs', 'costAsc': 'Perk', 'costStart': 'Start', 'drawerFocusOn': '🌐 Back to Full Tree', 'drawerFocusOff': '🎯 Focus This Node Lineage', 'drawerSwitchArea': '↗ Switch to {label} {kind}', 'drawerSwitchView': 'View', 'drawerSwitchDisc': 'Tree', 'secEffects': '✨ Effects & Modifiers (From Vanilla Scripts)', 'secEffectsFallback': 'This technology primarily unlocks ship components, megastructures, resolutions, or follow-up techs (see below).', 'secUnlocks': '🔓 Unlocked Buildings / Components / Districts / Megastructures', 'upkeepLabel': 'Upkeep', 'typeBuilding': 'Building', 'typeUnlock': 'Unlock', 'kpiCost': 'Research Cost', 'kpiBaseWeight': 'Base Weight', 'kpiSimWeight': 'Sim Weight', 'secPrereq': 'Prerequisites (AND + OR)', 'noAndPrereq': 'No direct AND prerequisites', 'orGroupTitle': '◇ OR Group #{i} (Any One)', 'locate': 'Locate', 'locateTitle': 'Smooth pan to "{name}"', 'secEligibility': 'Draw Eligibility & Restrictions', 'zLockCount': '{n} Disable Rules', 'condSpawn': '• Spawn Requirements', 'condNoLimit': '• No special empire/origin restrictions; available to standard empires', 'condPossible': '• Activation Requirements', 'condZeroLock': '🚫 Cannot Be Drawn (Weight ×0)', 'rawCondSummary': 'View Raw Vanilla Script Conditions (Advanced)', 'secWeightMods': 'Draw Weight Modifiers (Check to Simulate)', 'mutexTitle': 'Mutually exclusive ethic axis or Gestalt; checking auto-unchecks conflicts', 'mutexPrefix': 'Exclusive · ', 'secDownstream': 'Direct Downstream Unlocks ({n})', 'downstreamSub': 'Follow-up Tech / AP', 'noDownstream': 'No downstream dependencies', 'edgeAnd': 'AND Prerequisite', 'edgeOr': 'OR Prerequisite (Any One)', 'edgeApPot': 'Ascension Perk Hard Unlock', 'edgeApBoost': 'Ascension Perk Weight Boost'},
+    'zh': {'pageTitle': 'Stellaris v4.6.1 全量科技树与飞升传导图谱（原版脚本自动解析）', 'bootTitle': 'Stellaris 科技树与飞升传导图谱', 'bootSub': '正在初始化原版科技拓扑与双语词典', 'bootLoad': '正在载入科技树数据...', 'bootIndex': '正在建立依赖与本地化索引...', 'bootLayout': '正在排版科技树画布...', 'bootEdges': '正在绘制连线与视口适配...', 'bootDone': '渲染完成', 'bootFallbackDone': '初始化完成', 'navPortal': '← 总入口', 'navTech': '★ 群星科技树', 'navSubtitle': '原版脚本自动解析 · 支持离线打开', 'brandTitle': 'Stellaris v4.6.1 · 完整科技树与飞升传导图谱', 'tabEng': '⚙️ 工程学完整树', 'tabPhy': '⚛️ 物理学完整树', 'tabSoc': '🧬 社会学完整树', 'tabAsc': '⭐ 飞升与前置树', 'focusOnlyOn': '🌐 返回完整学科树', 'focusOnlyOff': '🎯 仅看当前传导子图', 'searchPlaceholder': '搜全部 {n} 项科技/飞升/效果（支持中/英/ID）...', 'searchNoMatch': '当前筛选模式下无匹配节点', 'clearSel': '清除高亮', 'legendOrtho': '主干直角折线', 'legendGlow': '悬停/选中发光曲线', 'legendOr': 'OR 任选虚线', 'legendCross': '跨学科曲线', 'legendApBoost': '飞升加权', 'legendRare': '稀有科技', 'legendDangerous': '危险科技', 'centerSel': '定位选中', 'fitScreen': '适应全树', 'closeBtn': '✕ 关闭', 'jsonTitlePrefix': '原版脚本解析结果：', 'footerDisclaimer': '非官方粉丝工具 · Stellaris 数据与图标版权归 Paradox Interactive AB 所有', 'metaSub': '{ver} · 自动解析 {tech} 科技 / {ap} 飞升 / {bld} 建筑 / {edge} 边（支持整树分区 + 传导聚焦）', 'areaZoneSuffix': '分区', 'allCount': '全部 ({n})', 'empireMode': '帝国形态', 'empSettled': '🏛️ 定居帝国', 'empNomadic': '🚀 非定居/游牧', 'empAll': '全部', 'shipLabel': '舰船', 'shipAll': '全舰船', 'shipMech': '机械舰', 'shipBio': '生物舰', 'quickJump': '速查', 'badgeNomadCompact': '🚀游牧', 'badgeNomadFull': '🚀 仅游牧', 'badgeNomadTitle': '仅非定居/游牧帝国可研发', 'badgeSettledCompact': '🏛️定居', 'badgeSettledFull': '🏛️ 仅定居', 'badgeSettledTitle': '仅定居帝国可研发', 'badgeBioCompact': '🧬生物舰', 'badgeBioFull': '🧬 仅生物舰', 'badgeBioTitle': '仅生物舰体系可研发', 'badgeMechCompact': '⚙️机械舰', 'badgeMechFull': '⚙️ 仅机械舰', 'badgeMechTitle': '仅机械舰体系可研发', 'pillHover': '悬停预览', 'pillSelected': '当前选中', 'pillApBoost': '飞升加权', 'pillOr': 'OR 任选', 'pillCrossOut': '跨学科后续', 'pillDown': '后续解锁', 'pillCrossIn': '跨学科前置', 'pillAndIn': 'AND 前置', 'jumpToTitle': '平滑滑动到「{name}」', 'backPillPrefix': '← 返回: ', 'backPillTitle': '平滑滑动返回「{name}」', 'crossJumpLeft': '← 前往{area}', 'crossJumpRight': '前往{area} →', 'crossJumpTitle': '切换到「{area}」并平滑定位到「{name}」', 'returnBtnTitle': '平滑滑回原视角', 'returnPrefix': '↩ 返回：', 'returnClearTitle': '清空返回栈', 'zoneCrossInBadge': '前置', 'zoneCrossInTitle': '跨学科前置', 'zoneTierTitle': '阶层 T{t}', 'zoneCrossOutBadge': '后续', 'zoneCrossOutTitle': '跨学科后续', 'countItems': '{n} 项', 'countTechs': '{n} 项科技', 'subCols': '{n}子列', 'isolatedBadge': '独立分区', 'isolatedTitle': '独立科技 · 无前置与后续（对齐 T0→T5 阶层 · 按小类分组）', 'levelMain': '层级 L{r}（T{r} 主层）', 'levelDeep': '层级 L{r}（同阶深化解锁）', 'cardUnlockBld': '🏛️ 解锁 {name}', 'cardUnlockBldMore': ' 等{n}座', 'cardUnlockItem': '解锁{type}：{name}', 'cardUnlockItemMore': ' 等{n}项', 'cardFallbackDesc': '点击查看解锁与条件', 'tagDangerous': '危险', 'tagRare': '稀有', 'tagRareFull': '稀有科技', 'tagDangerousFull': '危险科技', 'tagReqAp': '需 ≥{n} 飞升槽', 'costAsc': '飞升', 'costStart': '初始', 'drawerFocusOn': '🌐 回到整棵科技树', 'drawerFocusOff': '🎯 仅看本节点传导子图', 'drawerSwitchArea': '↗ 切换到「{label}」{kind}查看', 'drawerSwitchView': '视图', 'drawerSwitchDisc': '学科', 'secEffects': '✨ 研发效果与数值加成（原版脚本提取）', 'secEffectsFallback': '此科技主要作为舰船组件 / 巨构 / 决议或后续科技的前置解锁条件（见下方下游解锁）。', 'secUnlocks': '🔓 解锁建筑 / 组件 / 区划 / 巨构 / 决议', 'upkeepLabel': '维护', 'typeBuilding': '建筑', 'typeUnlock': '解锁', 'kpiCost': '解析科研点', 'kpiBaseWeight': '基础权重', 'kpiSimWeight': '模拟权重', 'secPrereq': '前置条件（AND 硬前置 + OR 分支）', 'noAndPrereq': '无直接 AND 前置', 'orGroupTitle': '◇ OR 前置组 #{i}（任选其一）', 'locate': '定位', 'locateTitle': '平滑定位到「{name}」', 'secEligibility': '抽取资格与限制说明', 'zLockCount': '{n} 条禁用规则', 'condSpawn': '• 出现要求', 'condNoLimit': '• 无特殊政体/起源限制，常规帝国均可刷出', 'condPossible': '• 激活门槛', 'condZeroLock': '🚫 无法抽到（权重归零）', 'rawCondSummary': '查看原版脚本原始条件（进阶）', 'secWeightMods': '抽卡权重修正因子（勾选实时测算）', 'mutexTitle': '同思潮轴或格式塔互斥，勾选时自动取消冲突项', 'mutexPrefix': '互斥单选 · ', 'secDownstream': '直接下游解锁（{n} 项）', 'downstreamSub': '后续科技/飞升', 'noDownstream': '无更下游依赖节点', 'edgeAnd': 'AND 硬前置', 'edgeOr': 'OR 任选其一前置', 'edgeApPot': '飞升 potential 硬解锁', 'edgeApBoost': '飞升抽卡权重加成'},
+    'ja': {
+        'pageTitle': 'Stellaris テックツリー＆アセンションパーク図鑑',
+        'brandTitle': 'Stellaris テックツリー',
+        'tabEng': '工学', 'tabPhy': '物理学', 'tabSoc': '社会学', 'tabAsc': 'アセンション',
+        'clearSel': '選択解除', 'centerSel': '選択へ移動', 'fitScreen': '全体表示', 'closeBtn': '✕ 閉じる',
+        'searchPlaceholder': '検索 ({n} 項目)...',
+        'footerDisclaimer': '非公式ファンツール · Stellaris のデータおよびアイコンの著作権は Paradox Interactive AB に帰属します',
+    },
+    'ko': {
+        'pageTitle': 'Stellaris 기술 트리 및 승천 특전 도감',
+        'brandTitle': 'Stellaris 기술 트리',
+        'tabEng': '공학', 'tabPhy': '물리학', 'tabSoc': '사회학', 'tabAsc': '승천',
+        'clearSel': '선택 해제', 'centerSel': '선택 항목으로 이동', 'fitScreen': '화면에 맞추기', 'closeBtn': '✕ 닫기',
+        'searchPlaceholder': '검색 ({n}개 항목)...',
+        'footerDisclaimer': '비공식 팬 도구 · Stellaris 데이터 및 아이콘의 저작권은 Paradox Interactive AB에 있습니다',
+    },
+    'ru': {
+        'pageTitle': 'Stellaris — Интерактивное дерево технологий и вознесения',
+        'brandTitle': 'Дерево технологий Stellaris',
+        'tabEng': 'Инженерия', 'tabPhy': 'Физика', 'tabSoc': 'Социология', 'tabAsc': 'Вознесение',
+        'clearSel': 'Сбросить', 'centerSel': 'К выбранному', 'fitScreen': 'По экрану', 'closeBtn': '✕ Закрыть',
+        'searchPlaceholder': 'Поиск ({n} элементов)...',
+        'footerDisclaimer': 'Неофициальный инструмент · Данные и иконки Stellaris принадлежат Paradox Interactive AB',
+    },
+    'de': {
+        'pageTitle': 'Stellaris — Interaktiver Technologiebaum & Aufstiegsvorteile',
+        'brandTitle': 'Stellaris Technologiebaum',
+        'tabEng': 'Ingenieurwesen', 'tabPhy': 'Physik', 'tabSoc': 'Sozialforschung', 'tabAsc': 'Aufstieg',
+        'clearSel': 'Auswahl aufheben', 'centerSel': 'Zentrieren', 'fitScreen': 'Anpassen', 'closeBtn': '✕ Schließen',
+        'searchPlaceholder': 'Suchen ({n} Einträge)...',
+        'footerDisclaimer': 'Inoffizielles Fan-Tool · Stellaris-Daten & Icons gehören Paradox Interactive AB',
+    },
+    'fr': {
+        'pageTitle': 'Stellaris — Arbre technologique & Atouts d\'ascension',
+        'brandTitle': 'Arbre technologique Stellaris',
+        'tabEng': 'Ingénierie', 'tabPhy': 'Physique', 'tabSoc': 'Société', 'tabAsc': 'Ascension',
+        'clearSel': 'Effacer', 'centerSel': 'Centrer', 'fitScreen': 'Ajuster', 'closeBtn': '✕ Fermer',
+        'searchPlaceholder': 'Rechercher ({n} éléments)...',
+        'footerDisclaimer': 'Outil communautaire non officiel · Données et icônes Stellaris © Paradox Interactive AB',
+    },
+    'es': {
+        'pageTitle': 'Stellaris — Árbol tecnológico y ventajas de ascensión',
+        'brandTitle': 'Árbol tecnológico de Stellaris',
+        'tabEng': 'Ingeniería', 'tabPhy': 'Física', 'tabSoc': 'Sociedad', 'tabAsc': 'Ascensión',
+        'clearSel': 'Limpiar', 'centerSel': 'Centrar', 'fitScreen': 'Ajustar', 'closeBtn': '✕ Cerrar',
+        'searchPlaceholder': 'Buscar ({n} elementos)...',
+        'footerDisclaimer': 'Herramienta no oficial · Los datos e iconos de Stellaris pertenecen a Paradox Interactive AB',
+    },
+    'pl': {
+        'pageTitle': 'Stellaris — Interaktywne drzewko technologii i wniebowstąpienia',
+        'brandTitle': 'Drzewko technologii Stellaris',
+        'tabEng': 'Inżynieria', 'tabPhy': 'Fizyka', 'tabSoc': 'Społeczeństwo', 'tabAsc': 'Wniebowstąpienie',
+        'clearSel': 'Wyczyść', 'centerSel': 'Wyśrodkuj', 'fitScreen': 'Dopasuj', 'closeBtn': '✕ Zamknij',
+        'searchPlaceholder': 'Szukaj ({n} elementów)...',
+        'footerDisclaimer': 'Nieoficjalne narzędzie · Dane i ikony Stellaris należą do Paradox Interactive AB',
+    },
+    'pt-BR': {
+        'pageTitle': 'Stellaris — Árvore Tecnológica e Vantagens de Ascensão',
+        'brandTitle': 'Árvore Tecnológica Stellaris',
+        'tabEng': 'Engenharia', 'tabPhy': 'Física', 'tabSoc': 'Sociedade', 'tabAsc': 'Ascensão',
+        'clearSel': 'Limpar', 'centerSel': 'Centralizar', 'fitScreen': 'Ajustar', 'closeBtn': '✕ Fechar',
+        'searchPlaceholder': 'Pesquisar ({n} itens)...',
+        'footerDisclaimer': 'Ferramenta não oficial · Dados e ícones de Stellaris pertencem à Paradox Interactive AB',
+    },
+}
+
+
+def discover_localisation_langs(root: Path) -> list[dict[str, Any]]:
+    loc_root = root / 'localisation'
+    if not loc_root.exists():
+        return []
+    found: list[dict[str, Any]] = []
+    for sub in sorted(loc_root.iterdir()):
+        if not sub.is_dir():
+            continue
+        folder = sub.name
+        if not any(sub.rglob('*.yml')):
+            continue
+        reg = LANG_REGISTRY.get(folder)
+        if reg:
+            entry = dict(reg)
+            entry['folder'] = folder
+        else:
+            code = re.sub(r'[^a-zA-Z0-9_-]', '_', folder).lower()
+            entry = {
+                'code': code,
+                'label': folder,
+                'htmlLang': code,
+                'prefixes': [code],
+                'order': 100,
+                'folder': folder,
+            }
+        entry['file'] = f'./langs/lang_{entry["code"]}.js'
+        found.append(entry)
+    found.sort(key=lambda x: (x['order'], x['code']))
+    return found
+
+
+def build_single_lang_pack(
+    root: Path,
+    lang_entry: dict[str, Any],
+    all_nodes: list[dict[str, Any]],
+    variables: dict[str, float],
+    scripted_triggers: dict[str, list[Any]],
+    inline_loader: InlineScriptLoader,
+    weapon_csv: dict[str, dict[str, float]],
+    extra_dirs: list[tuple[str, str, str]],
+    en_fallback: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    code = lang_entry['code']
+    folder = lang_entry['folder']
+    extractor_lang = 'zh' if code == 'zh' else 'en'
+    loc_map = load_localisation(root / 'localisation' / folder, lang=extractor_lang)
+    loc_lower = build_loc_lower(loc_map)
+
+    nodes_out: dict[str, dict[str, Any]] = {}
+    cond_loc_out: dict[str, str] = {}
+    if loc_map:
+        techs_l = extract_technologies(root, variables, loc_map, loc_lower, None, scripted_triggers, inline_loader, lang=extractor_lang)
+        perks_l = extract_ascension_perks(root, variables, loc_map, loc_lower, None, scripted_triggers, inline_loader, lang=extractor_lang)
+        blds_l = extract_buildings(root, loc_map, None, variables, loc_lower, inline_loader, lang=extractor_lang)
+
+        for n_l in techs_l + perks_l:
+            nodes_out[n_l['id']] = {
+                'name': n_l['name'],
+                'desc': (n_l.get('desc') or '')[:220],
+                'cat': n_l.get('category_name') or n_l.get('category') or '',
+                'eff': list(n_l.get('effects') or []),
+                'blds': {},
+                'unlocks': {},
+            }
+
+        for b_l in blds_l:
+            for tid in b_l['prerequisites']:
+                if tid in nodes_out:
+                    be: dict[str, Any] = {'name': b_l['name']}
+                    for dk in ('desc', 'stats', 'effects', 'upkeep', 'produces'):
+                        if b_l.get(dk):
+                            be[dk] = b_l[dk]
+                    nodes_out[tid]['blds'][b_l['id']] = be
+
+        en_type_map = {
+            'component_templates': 'Ship Component',
+            'starbase_buildings': 'Starbase Building',
+            'starbase_modules': 'Starbase Module',
+            'deposits': 'Blocker Clearance',
+            'armies': 'Army',
+            'districts': 'District',
+            'edicts': 'Edict',
+            'megastructures': 'Megastructure',
+            'ship_sizes': 'Ship Class',
+            'decisions': 'Decision',
+            'resolutions': 'Galactic Resolution',
+            'traits': 'Species Trait',
+        }
+        for sub, zh_type, prefix in extra_dirs:
+            type_label = zh_type if code == 'zh' else en_type_map.get(sub, sub)
+            sdir = root / 'common' / sub
+            if not sdir.exists():
+                continue
+            for txt in sorted(sdir.glob('*.txt')):
+                ast = parse_file(txt)
+                local_vars = _collect_local_vars(ast, variables)
+                for it in ast:
+                    if it[0] != 'kv' or not isinstance(it[3], list):
+                        continue
+                    block = _expand_inline_recursive(it[3], inline_loader)
+                    if sub == 'component_templates':
+                        eid = get_first(block, 'key')
+                        if not isinstance(eid, str):
+                            continue
+                    else:
+                        eid = it[1]
+                    if eid.startswith('@') or (prefix and not eid.startswith(prefix)):
+                        continue
+                    p_and, _ = parse_prerequisites_block(get_first(block, 'prerequisites'))
+                    show_in = get_first(block, 'show_in_tech')
+                    if isinstance(show_in, str) and show_in.startswith('tech_') and show_in not in p_and:
+                        p_and.append(show_in)
+                    if not p_and:
+                        continue
+                    cset = get_first(block, 'component_set') if sub == 'component_templates' else None
+                    ename = (
+                        loc_map.get(eid)
+                        or (loc_map.get(cset) if isinstance(cset, str) else None)
+                        or loc_map.get(f'edict_{eid}')
+                        or loc_map.get(f'sm_{eid}')
+                        or loc_map.get(f'sb_{eid}')
+                        or eid
+                    )
+                    details_l = extract_unlockable_details(
+                        sub, eid, block, local_vars, loc_map, loc_lower,
+                        weapon_csv=weapon_csv if sub == 'component_templates' else None,
+                        cset=cset if isinstance(cset, str) else None,
+                        lang=extractor_lang,
+                        root=root,
+                    )
+                    if code == 'zh':
+                        eff_str = f'允许清除障碍：{ename}' if sub == 'deposits' else f'解锁{type_label}：{ename}'
+                    else:
+                        eff_str = f'Clear Blocker: {ename}' if sub == 'deposits' else f'Unlocks {type_label}: {ename}'
+                    for tid in p_and:
+                        if tid in nodes_out:
+                            eff_list = nodes_out[tid]['eff']
+                            if eff_str not in eff_list and len(eff_list) < 12:
+                                eff_list.append(eff_str)
+                            u_map = nodes_out[tid]['unlocks']
+                            if eid not in u_map:
+                                u_entry: dict[str, Any] = {'name': ename, 'type': type_label}
+                                u_entry.update(details_l)
+                                u_map[eid] = u_entry
+                            else:
+                                for dk in ('desc', 'stats', 'effects'):
+                                    if not u_map[eid].get(dk) and details_l.get(dk):
+                                        u_map[eid][dk] = details_l[dk]
+
+        cond_loc_out = extract_cond_loc_map(all_nodes, loc_map, loc_lower, lang=extractor_lang, scripted_triggers=scripted_triggers)
+
+    # Merge English fallback for missing keys in non-English packs
+    if en_fallback and code != 'en':
+        en_nodes = en_fallback.get('nodes') or {}
+        en_cond = en_fallback.get('condLoc') or {}
+        for k, v in en_cond.items():
+            if not cond_loc_out.get(k):
+                cond_loc_out[k] = v
+        for nid, en_nd in en_nodes.items():
+            cur = nodes_out.get(nid)
+            if not cur:
+                nodes_out[nid] = dict(en_nd)
+                continue
+            if not cur.get('name') or cur['name'] == nid:
+                cur['name'] = en_nd.get('name', nid)
+            if not cur.get('desc') and en_nd.get('desc'):
+                cur['desc'] = en_nd['desc']
+            if not cur.get('cat') and en_nd.get('cat'):
+                cur['cat'] = en_nd['cat']
+            if not cur.get('eff') and en_nd.get('eff'):
+                cur['eff'] = list(en_nd['eff'])
+            en_blds = en_nd.get('blds') or {}
+            if en_blds:
+                cur_blds = cur.setdefault('blds', {})
+                for bid, eb in en_blds.items():
+                    if bid not in cur_blds:
+                        cur_blds[bid] = dict(eb)
+                    elif not cur_blds[bid].get('name') or cur_blds[bid]['name'] == bid:
+                        cur_blds[bid]['name'] = eb.get('name', bid)
+            en_unlocks = en_nd.get('unlocks') or {}
+            if en_unlocks:
+                cur_u = cur.setdefault('unlocks', {})
+                for uid, eu in en_unlocks.items():
+                    if uid not in cur_u:
+                        cur_u[uid] = dict(eu)
+                    elif not cur_u[uid].get('name') or cur_u[uid]['name'] == uid:
+                        cur_u[uid]['name'] = eu.get('name', uid)
+
+    for nid, ndata in nodes_out.items():
+        ndata['eff'] = (ndata.get('eff') or [])[:10]
+        if not ndata.get('blds'):
+            ndata.pop('blds', None)
+        if not ndata.get('unlocks'):
+            ndata.pop('unlocks', None)
+
+    ui_dict = dict(UI_I18N_BASE['en'])
+    if code in UI_I18N_BASE:
+        ui_dict.update(UI_I18N_BASE[code])
+    areas_dict = dict(AREA_LABELS_I18N['en'])
+    if code in AREA_LABELS_I18N:
+        areas_dict.update(AREA_LABELS_I18N[code])
+
+    return {
+        'meta': {
+            'lang': code,
+            'label': lang_entry['label'],
+            'htmlLang': lang_entry['htmlLang'],
+            'loc_keys_loaded': len(loc_map),
+            'cond_loc_keys': len(cond_loc_out),
+            'node_count': len(nodes_out),
+        },
+        'ui': ui_dict,
+        'areas': areas_dict,
+        'nodes': nodes_out,
+        'condLoc': cond_loc_out,
+    }
+
+
 def build_dataset(root: Path) -> dict[str, Any]:
     version_info = {}
     vpath = root / 'launcher-settings.json'
@@ -2470,134 +2785,39 @@ def build_dataset(root: Path) -> dict[str, Any]:
 
     cond_loc = extract_cond_loc_map(all_nodes, loc, loc_lower, lang='zh', scripted_triggers=scripted_triggers)
 
-    # ---- Full automated English localisation pack (reusing all existing extractors) ----
-    loc_en = load_localisation(root / 'localisation' / 'english', lang='en')
-    loc_en_lower = build_loc_lower(loc_en)
-    lang_en_nodes: dict[str, dict[str, Any]] = {}
-    cond_loc_en: dict[str, str] = {}
-    if loc_en:
-        techs_en = extract_technologies(root, variables, loc_en, loc_en_lower, None, scripted_triggers, inline_loader, lang='en')
-        perks_en = extract_ascension_perks(root, variables, loc_en, loc_en_lower, None, scripted_triggers, inline_loader, lang='en')
-        blds_en = extract_buildings(root, loc_en, None, variables, loc_en_lower, inline_loader, lang='en')
-
-        en_node_map: dict[str, dict[str, Any]] = {}
-        for n_en in techs_en + perks_en:
-            en_node_map[n_en['id']] = {
-                'name': n_en['name'],
-                'desc': (n_en.get('desc') or '')[:220],
-                'cat': n_en.get('category_name') or n_en.get('category') or '',
-                'eff': list(n_en.get('effects') or []),
-                'blds': {},
-                'unlocks': {},
-            }
-
-        for b_en in blds_en:
-            for tid in b_en['prerequisites']:
-                if tid in en_node_map:
-                    be: dict[str, Any] = {'name': b_en['name']}
-                    for dk in ('desc', 'stats', 'effects', 'upkeep', 'produces'):
-                        if b_en.get(dk):
-                            be[dk] = b_en[dk]
-                    en_node_map[tid]['blds'][b_en['id']] = be
-
-        en_type_map = {
-            'component_templates': 'Ship Component',
-            'starbase_buildings': 'Starbase Building',
-            'starbase_modules': 'Starbase Module',
-            'deposits': 'Blocker Clearance',
-            'armies': 'Army',
-            'districts': 'District',
-            'edicts': 'Edict',
-            'megastructures': 'Megastructure',
-            'ship_sizes': 'Ship Class',
-            'decisions': 'Decision',
-            'resolutions': 'Galactic Resolution',
-            'traits': 'Species Trait',
+    # ---- Full automated multi-language localisation packs ----
+    discovered_langs = discover_localisation_langs(root)
+    lang_packs: dict[str, dict[str, Any]] = {}
+    en_entry = next((le for le in discovered_langs if le['code'] == 'en'), None)
+    en_fallback_pack: dict[str, Any] | None = None
+    if en_entry:
+        en_fallback_pack = build_single_lang_pack(
+            root, en_entry, all_nodes, variables, scripted_triggers, inline_loader, weapon_csv, extra_dirs, en_fallback=None
+        )
+        lang_packs['en'] = en_fallback_pack
+    for le in discovered_langs:
+        if le['code'] == 'en':
+            continue
+        lang_packs[le['code']] = build_single_lang_pack(
+            root, le, all_nodes, variables, scripted_triggers, inline_loader, weapon_csv, extra_dirs, en_fallback=en_fallback_pack
+        )
+    lang_manifest = [
+        {
+            'code': le['code'],
+            'label': le['label'],
+            'htmlLang': le['htmlLang'],
+            'file': le['file'],
+            'prefixes': le['prefixes'],
         }
-        for sub, _zh_type, prefix in extra_dirs:
-            en_type = en_type_map.get(sub, sub)
-            sdir = root / 'common' / sub
-            if not sdir.exists():
-                continue
-            for txt in sorted(sdir.glob('*.txt')):
-                ast = parse_file(txt)
-                local_vars = _collect_local_vars(ast, variables)
-                for it in ast:
-                    if it[0] != 'kv' or not isinstance(it[3], list):
-                        continue
-                    block = _expand_inline_recursive(it[3], inline_loader)
-                    if sub == 'component_templates':
-                        eid = get_first(block, 'key')
-                        if not isinstance(eid, str):
-                            continue
-                    else:
-                        eid = it[1]
-                    if eid.startswith('@') or (prefix and not eid.startswith(prefix)):
-                        continue
-                    p_and, _ = parse_prerequisites_block(get_first(block, 'prerequisites'))
-                    show_in = get_first(block, 'show_in_tech')
-                    if isinstance(show_in, str) and show_in.startswith('tech_') and show_in not in p_and:
-                        p_and.append(show_in)
-                    if not p_and:
-                        continue
-                    cset = get_first(block, 'component_set') if sub == 'component_templates' else None
-                    ename = (
-                        loc_en.get(eid)
-                        or (loc_en.get(cset) if isinstance(cset, str) else None)
-                        or loc_en.get(f'edict_{eid}')
-                        or loc_en.get(f'sm_{eid}')
-                        or loc_en.get(f'sb_{eid}')
-                        or eid
-                    )
-                    details_en = extract_unlockable_details(
-                        sub, eid, block, local_vars, loc_en, loc_en_lower,
-                        weapon_csv=weapon_csv if sub == 'component_templates' else None,
-                        cset=cset if isinstance(cset, str) else None,
-                        lang='en',
-                        root=root,
-                    )
-                    eff_str = f'Clear Blocker: {ename}' if sub == 'deposits' else f'Unlocks {en_type}: {ename}'
-                    for tid in p_and:
-                        if tid in en_node_map:
-                            eff_list = en_node_map[tid]['eff']
-                            if eff_str not in eff_list and len(eff_list) < 12:
-                                eff_list.append(eff_str)
-                            u_map = en_node_map[tid]['unlocks']
-                            if eid not in u_map:
-                                u_entry: dict[str, Any] = {'name': ename, 'type': en_type}
-                                u_entry.update(details_en)
-                                u_map[eid] = u_entry
-                            else:
-                                for dk in ('desc', 'stats', 'effects'):
-                                    if not u_map[eid].get(dk) and details_en.get(dk):
-                                        u_map[eid][dk] = details_en[dk]
-
-        for nid, ndata in en_node_map.items():
-            ndata['eff'] = ndata['eff'][:10]
-            if not ndata['blds']:
-                del ndata['blds']
-            if not ndata['unlocks']:
-                del ndata['unlocks']
-            lang_en_nodes[nid] = ndata
-
-        cond_loc_en = extract_cond_loc_map(all_nodes, loc_en, loc_en_lower, lang='en', scripted_triggers=scripted_triggers)
-
-    lang_en_pack = {
-        'meta': {
-            'lang': 'en',
-            'loc_keys_loaded': len(loc_en),
-            'cond_loc_keys': len(cond_loc_en),
-            'node_count': len(lang_en_nodes),
-        },
-        'nodes': lang_en_nodes,
-        'condLoc': cond_loc_en,
-    }
+        for le in discovered_langs
+        if le['code'] in lang_packs
+    ]
 
     return {
         'meta': {
             'cond_loc_keys': len(cond_loc),
-            'en_loc_keys_loaded': len(loc_en),
-            'en_cond_loc_keys': len(cond_loc_en),
+            'languages': [m['code'] for m in lang_manifest],
+            'language_count': len(lang_manifest),
             'game': version_info.get('gameId', 'stellaris'),
             'version': version_info.get('version', 'Corona Borealis v4.6.1'),
             'variables_loaded': len(variables),
@@ -2622,7 +2842,8 @@ def build_dataset(root: Path) -> dict[str, Any]:
         'edges': edges,
         'buildings': buildings,
         'cond_loc': cond_loc,
-        'lang_en': lang_en_pack,
+        'lang_manifest': lang_manifest,
+        'lang_packs': lang_packs,
     }
 
 
@@ -2630,11 +2851,12 @@ def build_dataset(root: Path) -> dict[str, Any]:
 
 
 HTML_TEMPLATE = r'''<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stellaris v4.6.1 全量科技树与飞升传导图谱（原版脚本自动解析）</title>
+  <meta name="google-site-verification" content="clIc6aBYqjXnvLq2-kN1_1jUdBIP3DSnIRxmjREwE5M" />
+  <title>Stellaris Interactive Tech Tree & Ascension Perks</title>
   <style>
     :root {
       --bg-base: #090d16;
@@ -3129,20 +3351,35 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       border-color: #f9a8d4;
       color: #fff;
     }
+    .site-nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 6px 16px; background: rgba(9,13,22,0.92);
+      border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;
+    }
+    .site-nav-links { display: flex; align-items: center; gap: 8px; }
+    .nav-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 99px; text-decoration: none;
+      font-size: 11.5px; font-weight: 600; color: var(--text-secondary);
+      border: 1px solid rgba(148,163,184,0.22); background: rgba(15,23,42,0.65);
+      transition: all 0.15s ease;
+    }
+    .nav-pill:hover { color: #fff; border-color: rgba(56,189,248,0.55); background: rgba(56,189,248,0.12); }
+    .nav-pill.active { color: #e0f2fe; border-color: rgba(56,189,248,0.6); background: rgba(56,189,248,0.18); }
     .site-nav-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .lang-toggle-btn {
-      display: inline-flex; align-items: center; gap: 4px;
-      padding: 3px 9px; border-radius: 99px; cursor: pointer;
-      background: rgba(56,189,248,0.10); border: 1px solid rgba(56,189,248,0.42);
-      color: var(--text-secondary); font-size: 11px; font-weight: 700;
-      font-family: var(--font-mono); transition: all 0.15s ease;
+    .lang-select {
+      appearance: none; -webkit-appearance: none;
+      padding: 5px 24px 5px 10px; border-radius: 99px;
+      border: 1px solid rgba(56,189,248,0.34); background-color: rgba(15,23,42,0.85);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2394a3b8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 9px center;
+      color: var(--text); font-size: 11px; font-weight: 700; cursor: pointer;
+      transition: all 0.16s ease; outline: none; max-width: 140px;
     }
-    .lang-toggle-btn:hover {
-      background: rgba(56,189,248,0.20); border-color: rgba(56,189,248,0.72); color: #fff;
+    .lang-select:hover, .lang-select:focus {
+      border-color: rgba(56,189,248,0.78); background-color: rgba(30,41,59,0.95);
     }
-    .lang-toggle-btn .lang-opt { padding: 1px 4px; border-radius: 99px; transition: all 0.15s ease; }
-    .lang-toggle-btn .lang-opt.active { background: rgba(56,189,248,0.28); color: #e0f2fe; }
-    .lang-toggle-btn .lang-sep { color: var(--text-muted); font-weight: 400; }
+    .lang-select option { background: #0f172a; color: #f1f5f9; }
     .mod-mutex-hint {
       display: inline-block; margin-top: 3px; font-size: 10px; font-weight: 600;
       padding: 0px 6px; border-radius: 99px;
@@ -3284,16 +3521,11 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
   <div class="app-shell">
     <nav class="site-nav">
       <div class="site-nav-links">
-        <a class="nav-pill" id="navPortalLink" href="../index.html">← 总入口</a>
-        <a class="nav-pill active" id="navTechLink" href="./index.html">★ 群星科技树</a>
+        <a class="nav-pill active" id="navTechLink" href="./index.html">★ Stellaris Tech Tree</a>
       </div>
       <div class="site-nav-right">
         <span id="navSubtitle" style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">原版脚本自动解析 · 支持离线打开</span>
-        <button class="lang-toggle-btn" id="btnToggleLang" type="button" aria-label="Switch Language / 切换语言">
-          <span class="lang-opt" data-lang-opt="en">EN</span>
-          <span class="lang-sep">/</span>
-          <span class="lang-opt" data-lang-opt="zh">中文</span>
-        </button>
+        <select class="lang-select" id="langSelect" aria-label="Language"></select>
       </div>
     </nav>
     <header class="top-header">
@@ -3394,7 +3626,6 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     </div>
   </div>
 
-  <script src="./lang_en.js"></script>
   <script>
     const DB = __EMBEDDED_JSON__;
     const ICON_BASE = (DB.meta && DB.meta.icon_base) || '../../data/stellaris/icons/';
@@ -3439,13 +3670,47 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     }
 
     const LANG_STORAGE_KEY = 'stellaris_lang_v1';
+    const LANG_MANIFEST = (DB && Array.isArray(DB.langManifest) && DB.langManifest.length)
+      ? DB.langManifest
+      : [{ code: 'en', label: 'English', htmlLang: 'en', file: './langs/lang_en.js', prefixes: ['en'] }];
+    const LANG_BY_CODE = new Map(LANG_MANIFEST.map(m => [m.code, m]));
+    const LANG_LOAD_PROMISES = new Map();
+
+    const BOOT_UI_FALLBACK = {
+      pageTitle: 'Stellaris Interactive Tech Tree & Ascension Perks',
+      bootTitle: 'Loading Stellaris Tech Tree...',
+      bootSub: 'Preparing language pack and layout',
+      bootLoad: 'Loading language pack...',
+      bootIndex: 'Building dependency graph...',
+      bootLayout: 'Computing tech tree layout...',
+      bootEdges: 'Rendering prerequisite links...',
+      bootDone: 'Ready',
+      bootFallbackDone: 'Loaded',
+      zoneTierTitle: 'Tier {t}',
+      edgeAnd: 'AND Prerequisite',
+      edgeOr: 'OR Prerequisite',
+      edgeApPot: 'Ascension Perk Hard Unlock',
+      edgeApBoost: 'Ascension Perk Weight Boost',
+    };
+    let CURRENT_UI = Object.assign({}, BOOT_UI_FALLBACK);
+
     function normalizeLang(raw) {
       if (!raw) return null;
       const s = String(raw).trim().toLowerCase();
-      if (s === 'zh' || s.startsWith('zh-')) return 'zh';
-      if (s === 'en' || s.startsWith('en-')) return 'en';
+      if (LANG_BY_CODE.has(raw)) return raw;
+      for (const m of LANG_MANIFEST) {
+        if (m.code.toLowerCase() === s) return m.code;
+        if (m.htmlLang && m.htmlLang.toLowerCase() === s) return m.code;
+      }
+      for (const m of LANG_MANIFEST) {
+        const prefixes = Array.isArray(m.prefixes) ? m.prefixes : [m.code.toLowerCase()];
+        for (const pref of prefixes) {
+          if (s === pref || s.startsWith(pref + '-') || s.startsWith(pref + '_')) return m.code;
+        }
+      }
       return null;
     }
+
     function detectInitialLang() {
       try {
         const params = new URLSearchParams(window.location.search || '');
@@ -3461,295 +3726,49 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
           ? navigator.languages
           : [typeof navigator !== 'undefined' ? (navigator.language || navigator.userLanguage || '') : ''];
         for (const l of langs) {
-          if (!l) continue;
-          const low = String(l).trim().toLowerCase();
-          if (low.startsWith('zh')) return 'zh';
-          return 'en';
+          const matched = normalizeLang(l);
+          if (matched) return matched;
         }
       } catch {}
-      return 'en';
+      return LANG_BY_CODE.has('en') ? 'en' : LANG_MANIFEST[0].code;
     }
 
-    const I18N = {
-      zh: {
-        pageTitle: 'Stellaris v4.6.1 全量科技树与飞升传导图谱（原版脚本自动解析）',
-        bootTitle: 'Stellaris 科技树与飞升传导图谱',
-        bootSub: '正在初始化原版科技拓扑与双语词典',
-        bootLoad: '正在载入科技树数据...',
-        bootIndex: '正在建立依赖与本地化索引...',
-        bootLayout: '正在排版科技树画布...',
-        bootEdges: '正在绘制连线与视口适配...',
-        bootDone: '渲染完成',
-        bootFallbackDone: '初始化完成',
-        navPortal: '← 总入口',
-        navTech: '★ 群星科技树',
-        navSubtitle: '原版脚本自动解析 · 支持离线打开',
-        brandTitle: 'Stellaris v4.6.1 · 完整科技树与飞升传导图谱',
-        tabEng: '⚙️ 工程学完整树',
-        tabPhy: '⚛️ 物理学完整树',
-        tabSoc: '🧬 社会学完整树',
-        tabAsc: '⭐ 飞升与前置树',
-        focusOnlyOn: '🌐 返回完整学科树',
-        focusOnlyOff: '🎯 仅看当前传导子图',
-        searchPlaceholder: '搜全部 {n} 项科技/飞升/效果（支持中/英/ID）...',
-        searchNoMatch: '当前筛选模式下无匹配节点',
-        clearSel: '清除高亮',
-        legendOrtho: '主干直角折线',
-        legendGlow: '悬停/选中发光曲线',
-        legendOr: 'OR 任选虚线',
-        legendCross: '跨学科曲线',
-        legendApBoost: '飞升加权',
-        legendRare: '稀有科技',
-        legendDangerous: '危险科技',
-        centerSel: '定位选中',
-        fitScreen: '适应全树',
-        closeBtn: '✕ 关闭',
-        jsonTitlePrefix: '原版脚本解析结果：',
-        footerDisclaimer: '非官方粉丝工具 · Stellaris 数据与图标版权归 Paradox Interactive AB 所有',
-        metaSub: '{ver} · 自动解析 {tech} 科技 / {ap} 飞升 / {bld} 建筑 / {edge} 边（支持整树分区 + 传导聚焦）',
-        areaZoneSuffix: '分区',
-        allCount: '全部 ({n})',
-        empireMode: '帝国形态',
-        empSettled: '🏛️ 定居帝国',
-        empNomadic: '🚀 非定居/游牧',
-        empAll: '全部',
-        shipLabel: '舰船',
-        shipAll: '全舰船',
-        shipMech: '机械舰',
-        shipBio: '生物舰',
-        quickJump: '速查',
-        badgeNomadCompact: '🚀游牧',
-        badgeNomadFull: '🚀 仅游牧',
-        badgeNomadTitle: '仅非定居/游牧帝国可研发',
-        badgeSettledCompact: '🏛️定居',
-        badgeSettledFull: '🏛️ 仅定居',
-        badgeSettledTitle: '仅定居帝国可研发',
-        badgeBioCompact: '🧬生物舰',
-        badgeBioFull: '🧬 仅生物舰',
-        badgeBioTitle: '仅生物舰体系可研发',
-        badgeMechCompact: '⚙️机械舰',
-        badgeMechFull: '⚙️ 仅机械舰',
-        badgeMechTitle: '仅机械舰体系可研发',
-        pillHover: '悬停预览',
-        pillSelected: '当前选中',
-        pillApBoost: '飞升加权',
-        pillOr: 'OR 任选',
-        pillCrossOut: '跨学科后续',
-        pillDown: '后续解锁',
-        pillCrossIn: '跨学科前置',
-        pillAndIn: 'AND 前置',
-        jumpToTitle: '平滑滑动到「{name}」',
-        backPillPrefix: '← 返回: ',
-        backPillTitle: '平滑滑动返回「{name}」',
-        crossJumpLeft: '← 前往{area}',
-        crossJumpRight: '前往{area} →',
-        crossJumpTitle: '切换到「{area}」并平滑定位到「{name}」',
-        returnBtnTitle: '平滑滑回原视角',
-        returnPrefix: '↩ 返回：',
-        returnClearTitle: '清空返回栈',
-        zoneCrossInBadge: '前置',
-        zoneCrossInTitle: '跨学科前置',
-        zoneTierTitle: '阶层 T{t}',
-        zoneCrossOutBadge: '后续',
-        zoneCrossOutTitle: '跨学科后续',
-        countItems: '{n} 项',
-        countTechs: '{n} 项科技',
-        subCols: '{n}子列',
-        isolatedBadge: '独立分区',
-        isolatedTitle: '独立科技 · 无前置与后续（对齐 T0→T5 阶层 · 按小类分组）',
-        levelMain: '层级 L{r}（T{r} 主层）',
-        levelDeep: '层级 L{r}（同阶深化解锁）',
-        cardUnlockBld: '🏛️ 解锁 {name}',
-        cardUnlockBldMore: ' 等{n}座',
-        cardUnlockItem: '解锁{type}：{name}',
-        cardUnlockItemMore: ' 等{n}项',
-        cardFallbackDesc: '点击查看解锁与条件',
-        tagDangerous: '危险',
-        tagRare: '稀有',
-        tagRareFull: '稀有科技',
-        tagDangerousFull: '危险科技',
-        tagReqAp: '需 ≥{n} 飞升槽',
-        costAsc: '飞升',
-        costStart: '初始',
-        drawerFocusOn: '🌐 回到整棵科技树',
-        drawerFocusOff: '🎯 仅看本节点传导子图',
-        drawerSwitchArea: '↗ 切换到「{label}」{kind}查看',
-        drawerSwitchView: '视图',
-        drawerSwitchDisc: '学科',
-        secEffects: '✨ 研发效果与数值加成（原版脚本提取）',
-        secEffectsFallback: '此科技主要作为舰船组件 / 巨构 / 决议或后续科技的前置解锁条件（见下方下游解锁）。',
-        secUnlocks: '🔓 解锁建筑 / 组件 / 区划 / 巨构 / 决议',
-        upkeepLabel: '维护',
-        typeBuilding: '建筑',
-        typeUnlock: '解锁',
-        kpiCost: '解析科研点',
-        kpiBaseWeight: '基础权重',
-        kpiSimWeight: '模拟权重',
-        secPrereq: '前置条件（AND 硬前置 + OR 分支）',
-        noAndPrereq: '无直接 AND 前置',
-        orGroupTitle: '◇ OR 前置组 #{i}（任选其一）',
-        locate: '定位',
-        locateTitle: '平滑定位到「{name}」',
-        secEligibility: '抽取资格与限制说明',
-        zLockCount: '{n} 条禁用规则',
-        condSpawn: '• 出现要求',
-        condNoLimit: '• 无特殊政体/起源限制，常规帝国均可刷出',
-        condPossible: '• 激活门槛',
-        condZeroLock: '🚫 无法抽到（权重归零）',
-        rawCondSummary: '查看原版脚本原始条件（进阶）',
-        secWeightMods: '抽卡权重修正因子（勾选实时测算）',
-        mutexTitle: '同思潮轴或格式塔互斥，勾选时自动取消冲突项',
-        mutexPrefix: '互斥单选 · ',
-        secDownstream: '直接下游解锁（{n} 项）',
-        downstreamSub: '后续科技/飞升',
-        noDownstream: '无更下游依赖节点',
-        edgeAnd: 'AND 硬前置',
-        edgeOr: 'OR 任选其一前置',
-        edgeApPot: '飞升 potential 硬解锁',
-        edgeApBoost: '飞升抽卡权重加成',
-      },
-      en: {
-        pageTitle: 'Stellaris v4.6.1 Full Tech Tree & Ascension Graph (Auto-Parsed from Vanilla Scripts)',
-        bootTitle: 'Stellaris Tech Tree & Ascension Graph',
-        bootSub: 'Initializing vanilla tech topology & bilingual dictionary',
-        bootLoad: 'Loading tech tree data...',
-        bootIndex: 'Building dependency & localization indexes...',
-        bootLayout: 'Laying out tech tree canvas...',
-        bootEdges: 'Rendering edges & fitting viewport...',
-        bootDone: 'Ready',
-        bootFallbackDone: 'Initialized',
-        navPortal: '← Portal',
-        navTech: '★ Stellaris Tech Tree',
-        navSubtitle: 'Auto-parsed from vanilla scripts · Offline ready',
-        brandTitle: 'Stellaris v4.6.1 · Tech Tree & Ascension Graph',
-        tabEng: '⚙️ Engineering',
-        tabPhy: '⚛️ Physics',
-        tabSoc: '🧬 Society',
-        tabAsc: '⭐ Ascension Perks',
-        focusOnlyOn: '🌐 Back to Full Tree',
-        focusOnlyOff: '🎯 Focus Lineage Subgraph',
-        searchPlaceholder: 'Search {n} techs / perks / effects (EN / ZH / ID)...',
-        searchNoMatch: 'No matching nodes under current filters',
-        clearSel: 'Clear',
-        legendOrtho: 'Primary Ortho Line',
-        legendGlow: 'Hover / Active Glow',
-        legendOr: 'OR Prereq (Dashed)',
-        legendCross: 'Cross-Discipline',
-        legendApBoost: 'AP Weight Boost',
-        legendRare: 'Rare Tech',
-        legendDangerous: 'Dangerous Tech',
-        centerSel: 'Center',
-        fitScreen: 'Fit Tree',
-        closeBtn: '✕ Close',
-        jsonTitlePrefix: 'Parsed Vanilla Script JSON: ',
-        footerDisclaimer: 'Unofficial fan tool · Stellaris game data & icons © Paradox Interactive AB',
-        metaSub: '{ver} · {tech} Techs / {ap} Ascension Perks / {bld} Buildings / {edge} Edges (Full Tree + Lineage Focus)',
-        areaZoneSuffix: ' Categories',
-        allCount: 'All ({n})',
-        empireMode: 'Empire',
-        empSettled: '🏛️ Settled',
-        empNomadic: '🚀 Nomadic',
-        empAll: 'All',
-        shipLabel: 'Ships',
-        shipAll: 'All Ships',
-        shipMech: 'Mechanical',
-        shipBio: 'Bio-Ships',
-        quickJump: 'Quick Jump',
-        badgeNomadCompact: '🚀Nomad',
-        badgeNomadFull: '🚀 Nomadic Only',
-        badgeNomadTitle: 'Available to nomadic empires only',
-        badgeSettledCompact: '🏛️Settled',
-        badgeSettledFull: '🏛️ Settled Only',
-        badgeSettledTitle: 'Available to settled empires only',
-        badgeBioCompact: '🧬Bio',
-        badgeBioFull: '🧬 Bio-Ship Only',
-        badgeBioTitle: 'Available to bio-ship empires only',
-        badgeMechCompact: '⚙️Mech',
-        badgeMechFull: '⚙️ Mech-Ship Only',
-        badgeMechTitle: 'Available to mechanical-ship empires only',
-        pillHover: 'Hover Preview',
-        pillSelected: 'Selected',
-        pillApBoost: 'AP Boost',
-        pillOr: 'OR Choice',
-        pillCrossOut: 'Cross-Area Unlock',
-        pillDown: 'Follow-up',
-        pillCrossIn: 'Cross-Area Prereq',
-        pillAndIn: 'AND Prereq',
-        jumpToTitle: 'Smooth pan to "{name}"',
-        backPillPrefix: '← Back: ',
-        backPillTitle: 'Smooth pan back to "{name}"',
-        crossJumpLeft: '← Go to {area}',
-        crossJumpRight: 'Go to {area} →',
-        crossJumpTitle: 'Switch to {area} and center on "{name}"',
-        returnBtnTitle: 'Smooth pan back to previous view',
-        returnPrefix: '↩ Back: ',
-        returnClearTitle: 'Clear return stack',
-        zoneCrossInBadge: 'Prereq',
-        zoneCrossInTitle: 'Cross-Discipline Prereqs',
-        zoneTierTitle: 'Tier T{t}',
-        zoneCrossOutBadge: 'Next',
-        zoneCrossOutTitle: 'Cross-Discipline Unlocks',
-        countItems: '{n} items',
-        countTechs: '{n} techs',
-        subCols: '{n} cols',
-        isolatedBadge: 'Isolated',
-        isolatedTitle: 'Isolated Techs · No Prereqs or Follow-ups (Aligned T0→T5 · Grouped by Category)',
-        levelMain: 'Level L{r} (Tier T{r})',
-        levelDeep: 'Level L{r} (Deepened)',
-        cardUnlockBld: '🏛️ Unlocks {name}',
-        cardUnlockBldMore: ' +{n} more',
-        cardUnlockItem: 'Unlocks {type}: {name}',
-        cardUnlockItemMore: ' +{n} more',
-        cardFallbackDesc: 'Click to view unlocks & conditions',
-        tagDangerous: 'Dangerous',
-        tagRare: 'Rare',
-        tagRareFull: 'Rare Tech',
-        tagDangerousFull: 'Dangerous Tech',
-        tagReqAp: 'Req ≥{n} APs',
-        costAsc: 'Perk',
-        costStart: 'Start',
-        drawerFocusOn: '🌐 Back to Full Tree',
-        drawerFocusOff: '🎯 Focus This Node Lineage',
-        drawerSwitchArea: '↗ Switch to {label} {kind}',
-        drawerSwitchView: 'View',
-        drawerSwitchDisc: 'Tree',
-        secEffects: '✨ Effects & Modifiers (From Vanilla Scripts)',
-        secEffectsFallback: 'This technology primarily unlocks ship components, megastructures, resolutions, or follow-up techs (see below).',
-        secUnlocks: '🔓 Unlocked Buildings / Components / Districts / Megastructures',
-        upkeepLabel: 'Upkeep',
-        typeBuilding: 'Building',
-        typeUnlock: 'Unlock',
-        kpiCost: 'Research Cost',
-        kpiBaseWeight: 'Base Weight',
-        kpiSimWeight: 'Sim Weight',
-        secPrereq: 'Prerequisites (AND + OR)',
-        noAndPrereq: 'No direct AND prerequisites',
-        orGroupTitle: '◇ OR Group #{i} (Any One)',
-        locate: 'Locate',
-        locateTitle: 'Smooth pan to "{name}"',
-        secEligibility: 'Draw Eligibility & Restrictions',
-        zLockCount: '{n} Disable Rules',
-        condSpawn: '• Spawn Requirements',
-        condNoLimit: '• No special empire/origin restrictions; available to standard empires',
-        condPossible: '• Activation Requirements',
-        condZeroLock: '🚫 Cannot Be Drawn (Weight ×0)',
-        rawCondSummary: 'View Raw Vanilla Script Conditions (Advanced)',
-        secWeightMods: 'Draw Weight Modifiers (Check to Simulate)',
-        mutexTitle: 'Mutually exclusive ethic axis or Gestalt; checking auto-unchecks conflicts',
-        mutexPrefix: 'Exclusive · ',
-        secDownstream: 'Direct Downstream Unlocks ({n})',
-        downstreamSub: 'Follow-up Tech / AP',
-        noDownstream: 'No downstream dependencies',
-        edgeAnd: 'AND Prerequisite',
-        edgeOr: 'OR Prerequisite (Any One)',
-        edgeApPot: 'Ascension Perk Hard Unlock',
-        edgeApBoost: 'Ascension Perk Weight Boost',
-      },
-    };
+    function getLoadedLangPack(code) {
+      if (typeof window === 'undefined' || !window.__STELLARIS_LANGS__) return null;
+      return window.__STELLARIS_LANGS__[code] || null;
+    }
+
+    function loadLangPack(code) {
+      const target = LANG_BY_CODE.has(code) ? code : (LANG_BY_CODE.has('en') ? 'en' : LANG_MANIFEST[0].code);
+      const cached = getLoadedLangPack(target);
+      if (cached) return Promise.resolve(cached);
+      if (LANG_LOAD_PROMISES.has(target)) return LANG_LOAD_PROMISES.get(target);
+      const entry = LANG_BY_CODE.get(target);
+      const srcUrl = (entry && entry.file) ? entry.file : `./langs/lang_${target}.js`;
+      const p = new Promise((resolve, reject) => {
+        if (typeof document === 'undefined') {
+          resolve(null);
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = srcUrl;
+        script.async = true;
+        script.onload = () => {
+          const loaded = getLoadedLangPack(target);
+          resolve(loaded || null);
+        };
+        script.onerror = () => {
+          LANG_LOAD_PROMISES.delete(target);
+          reject(new Error('Failed to load language pack: ' + srcUrl));
+        };
+        document.head.appendChild(script);
+      });
+      LANG_LOAD_PROMISES.set(target, p);
+      return p;
+    }
 
     function t(key, vars) {
-      const dict = I18N[state.lang] || I18N.zh;
-      let str = dict[key] !== undefined ? dict[key] : (I18N.zh[key] || key);
+      let str = CURRENT_UI[key] !== undefined ? CURRENT_UI[key] : (BOOT_UI_FALLBACK[key] || key);
       if (vars && typeof vars === 'object') {
         for (const [k, v] of Object.entries(vars)) {
           str = str.replaceAll(`{${k}}`, String(v));
@@ -3759,14 +3778,14 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     }
 
     const AREA_META = {
-      physics:     { label: '物理学', labelZh: '物理学', labelEn: 'Physics', color: '#38bdf8', bg: 'rgba(56,189,248,0.16)' },
-      society:     { label: '社会学', labelZh: '社会学', labelEn: 'Society', color: '#10b981', bg: 'rgba(16,185,129,0.16)' },
-      engineering: { label: '工程学', labelZh: '工程学', labelEn: 'Engineering', color: '#f59e0b', bg: 'rgba(245,158,11,0.16)' },
-      ascension:   { label: '飞升槽', labelZh: '飞升槽', labelEn: 'Ascension', color: '#facc15', bg: 'rgba(250,204,21,0.18)' }
+      physics:     { label: 'Physics', color: '#38bdf8', bg: 'rgba(56,189,248,0.16)' },
+      society:     { label: 'Society', color: '#10b981', bg: 'rgba(16,185,129,0.16)' },
+      engineering: { label: 'Engineering', color: '#f59e0b', bg: 'rgba(245,158,11,0.16)' },
+      ascension:   { label: 'Ascension', color: '#facc15', bg: 'rgba(250,204,21,0.18)' }
     };
     function getAreaLabel(areaKey) {
       const am = AREA_META[areaKey] || AREA_META.engineering;
-      return state.lang === 'en' ? am.labelEn : am.labelZh;
+      return am.label;
     }
     function formatEdgeNote(e) {
       if (!e) return '';
@@ -3903,82 +3922,63 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       }
     }
 
-    function getLangEnPack() {
-      return (typeof window !== 'undefined' && window.__STELLARIS_LANG_EN__) ? window.__STELLARIS_LANG_EN__ : null;
-    }
-
-    function initI18nData() {
-      if (state._i18nInitialized) return;
-      const enPack = getLangEnPack();
-      const enNodes = (enPack && enPack.nodes) ? enPack.nodes : {};
-      (DB.nodes || []).forEach(n => {
-        if (!n._zh) {
-          n._zh = {
-            name: n.name,
-            desc: n.desc || '',
-            cat: n.cat || '',
-            eff: Array.isArray(n.eff) ? n.eff.slice() : [],
-            blds: (n.blds || []).map(b => ({
-              id: b.id, name: b.name, desc: b.desc, stats: b.stats, effects: b.effects,
-              upkeep: Array.isArray(b.upkeep) ? b.upkeep.slice() : [],
-              produces: Array.isArray(b.produces) ? b.produces.slice() : [],
-            })),
-            unlocks: (n.unlocks || []).map(u => ({
-              id: u.id, name: u.name, type: u.type, desc: u.desc, stats: u.stats, effects: u.effects,
-            })),
-          };
-        }
-        const en = enNodes[n.id];
-        if (en) n._en = en;
-      });
-      state._i18nInitialized = true;
+    function populateLangSelect() {
+      const sel = $('langSelect');
+      if (!sel) return;
+      if (!sel.options.length) {
+        LANG_MANIFEST.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.code;
+          opt.textContent = m.label;
+          sel.appendChild(opt);
+        });
+      }
+      sel.value = state.lang;
     }
 
     function applyNodeLanguage(lang) {
-      initI18nData();
-      const isEn = (lang === 'en');
-      const enPack = getLangEnPack();
-      const zhCond = (DB && DB.condLoc && typeof DB.condLoc === 'object') ? DB.condLoc : {};
-      const enCond = (enPack && enPack.condLoc && typeof enPack.condLoc === 'object') ? enPack.condLoc : {};
-      COND_LOC = isEn ? Object.assign({}, zhCond, enCond) : zhCond;
+      const pack = getLoadedLangPack(lang) || getLoadedLangPack('en');
+      if (pack && pack.ui) {
+        CURRENT_UI = Object.assign({}, BOOT_UI_FALLBACK, pack.ui);
+      }
+      if (pack && pack.areas) {
+        for (const [k, am] of Object.entries(AREA_META)) {
+          if (pack.areas[k]) am.label = pack.areas[k];
+        }
+      }
+      COND_LOC = (pack && pack.condLoc && typeof pack.condLoc === 'object') ? pack.condLoc : {};
       COND_LOC_LOWER = {};
       for (const [k, v] of Object.entries(COND_LOC)) {
         if (v) COND_LOC_LOWER[k.toLowerCase()] = v;
       }
-      for (const am of Object.values(AREA_META)) {
-        am.label = isEn ? am.labelEn : am.labelZh;
-      }
+      const packNodes = (pack && pack.nodes) ? pack.nodes : {};
       (DB.nodes || []).forEach(n => {
-        const zh = n._zh;
-        const en = isEn ? n._en : null;
-        if (!zh) return;
-        n.name = (en && en.name) ? en.name : zh.name;
-        n.desc = (en && en.desc !== undefined) ? en.desc : zh.desc;
-        n.cat = (en && en.cat) ? en.cat : zh.cat;
-        n.eff = (en && Array.isArray(en.eff)) ? en.eff : zh.eff;
+        const pn = packNodes[n.id];
+        n.name = (pn && pn.name) ? pn.name : n.id;
+        n.desc = (pn && pn.desc) ? pn.desc : '';
+        n.cat = (pn && pn.cat) ? pn.cat : (n.catId || '');
+        n.eff = (pn && Array.isArray(pn.eff)) ? pn.eff : [];
         if (Array.isArray(n.blds)) {
-          const enBlds = (en && en.blds) ? en.blds : {};
-          n.blds.forEach((b, i) => {
-            const zb = zh.blds[i] || b;
-            const eb = isEn ? enBlds[b.id] : null;
-            b.name = (eb && eb.name) ? eb.name : zb.name;
-            b.desc = (eb && eb.desc !== undefined) ? eb.desc : zb.desc;
-            b.stats = (eb && eb.stats !== undefined) ? eb.stats : zb.stats;
-            b.effects = (eb && eb.effects !== undefined) ? eb.effects : zb.effects;
-            b.upkeep = (eb && Array.isArray(eb.upkeep)) ? eb.upkeep : zb.upkeep;
-            b.produces = (eb && Array.isArray(eb.produces)) ? eb.produces : zb.produces;
+          const pBlds = (pn && pn.blds) ? pn.blds : {};
+          n.blds.forEach(b => {
+            const pb = pBlds[b.id];
+            b.name = (pb && pb.name) ? pb.name : b.id;
+            b.desc = (pb && pb.desc) ? pb.desc : '';
+            b.stats = (pb && pb.stats) ? pb.stats : '';
+            b.effects = (pb && pb.effects) ? pb.effects : '';
+            b.upkeep = (pb && Array.isArray(pb.upkeep)) ? pb.upkeep : [];
+            b.produces = (pb && Array.isArray(pb.produces)) ? pb.produces : [];
           });
         }
         if (Array.isArray(n.unlocks)) {
-          const enUnlocks = (en && en.unlocks) ? en.unlocks : {};
-          n.unlocks.forEach((u, i) => {
-            const zu = zh.unlocks[i] || u;
-            const eu = isEn ? enUnlocks[u.id] : null;
-            u.name = (eu && eu.name) ? eu.name : zu.name;
-            u.type = (eu && eu.type) ? eu.type : zu.type;
-            u.desc = (eu && eu.desc !== undefined) ? eu.desc : zu.desc;
-            u.stats = (eu && eu.stats !== undefined) ? eu.stats : zu.stats;
-            u.effects = (eu && eu.effects !== undefined) ? eu.effects : zu.effects;
+          const pUnlocks = (pn && pn.unlocks) ? pn.unlocks : {};
+          n.unlocks.forEach(u => {
+            const pu = pUnlocks[u.id];
+            u.name = (pu && pu.name) ? pu.name : u.id;
+            u.type = (pu && pu.type) ? pu.type : (u.kind || '');
+            u.desc = (pu && pu.desc) ? pu.desc : '';
+            u.stats = (pu && pu.stats) ? pu.stats : '';
+            u.effects = (pu && pu.effects) ? pu.effects : '';
           });
         }
       });
@@ -3992,7 +3992,8 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
 
     function applyStaticI18n() {
       if (typeof document === 'undefined') return;
-      document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-CN';
+      const metaEntry = LANG_BY_CODE.get(state.lang);
+      document.documentElement.lang = (metaEntry && metaEntry.htmlLang) ? metaEntry.htmlLang : 'en';
       document.title = t('pageTitle');
       const setTxt = (id, val) => { const el = $(id); if (el) el.textContent = val; };
       setTxt('bootTitle', t('bootTitle'));
@@ -4016,25 +4017,28 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
         searchEl.placeholder = t('searchPlaceholder', { n: total });
       }
       const portalEl = $('navPortalLink');
-      if (portalEl) portalEl.href = `../index.html?lang=${state.lang}`;
+      if (portalEl) portalEl.href = `../index.html?lang=${encodeURIComponent(state.lang)}`;
       const techEl = $('navTechLink');
-      if (techEl) techEl.href = `./index.html?lang=${state.lang}`;
+      if (techEl) techEl.href = `./index.html?lang=${encodeURIComponent(state.lang)}`;
       const leg = $('floatingLegend');
       if (leg) {
         leg.querySelectorAll('[data-i18n]').forEach(el => {
           el.textContent = t(el.dataset.i18n);
         });
       }
-      const langBtn = $('btnToggleLang');
-      if (langBtn) {
-        langBtn.querySelectorAll('[data-lang-opt]').forEach(sp => {
-          sp.classList.toggle('active', sp.dataset.langOpt === state.lang);
-        });
-      }
+      populateLangSelect();
     }
 
-    function applyLanguage(lang, opts = {}) {
-      const nextLang = (lang === 'en') ? 'en' : 'zh';
+    async function applyLanguage(lang, opts = {}) {
+      const nextLang = normalizeLang(lang) || (LANG_BY_CODE.has('en') ? 'en' : LANG_MANIFEST[0].code);
+      try {
+        await loadLangPack(nextLang);
+      } catch (err) {
+        console.warn('[Stellaris TechTree] language load failed, falling back to en:', err);
+        if (nextLang !== 'en' && LANG_BY_CODE.has('en')) {
+          await loadLangPack('en').catch(() => {});
+        }
+      }
       state.lang = nextLang;
       applyNodeLanguage(nextLang);
       invalidateAreaLayers();
@@ -4444,7 +4448,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     function resolveDlcDisplayName(keyOrVal) {
       const raw = String(keyOrVal || '').trim().replace(/^"|"$/g, '');
       const low = raw.toLowerCase();
-      const isEn = state.lang === 'en';
+      const isEn = state.lang !== 'zh';
       const dlcMap = isEn ? DLC_NAMES_EN : DLC_NAMES;
       // 1. Prefer vanilla bilingual localization resolved at build time into COND_LOC
       const condHit = COND_LOC[raw] || COND_LOC_LOWER[low];
@@ -4464,7 +4468,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     }
 
     function formatDlcKey(k, isYes) {
-      const isEn = state.lang === 'en';
+      const isEn = state.lang !== 'zh';
       const name = resolveDlcDisplayName(k);
       if (isEn) return isYes ? `Has "${name}" DLC` : `Does NOT have "${name}" DLC`;
       return isYes ? `拥有《${name}》DLC` : `未拥有《${name}》DLC`;
@@ -4485,7 +4489,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     function humanizeLeaf(s) {
       const raw = String(s || '').trim();
       if (!raw) return '';
-      const isEn = state.lang === 'en';
+      const isEn = state.lang !== 'zh';
       const boolMap = isEn ? BOOL_TRIGGERS_EN : BOOL_TRIGGERS;
       const numMap = isEn ? NUM_TRIGGERS_EN : NUM_TRIGGERS;
       const valMap = isEn ? VALUE_PREFIX_LABELS_EN : VALUE_PREFIX_LABELS;
@@ -4552,7 +4556,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
 
     function normalizeCondNode(expr) {
       if (expr == null) return null;
-      const isEn = state.lang === 'en';
+      const isEn = state.lang !== 'zh';
       const andLabel = isEn ? 'All of' : '同时满足';
       if (typeof expr === 'string') {
         const txt = humanizeLeaf(expr);
@@ -4578,7 +4582,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     function normalizeBlockEntry(k, v) {
       const ku = k.toUpperCase();
       const kl = k.toLowerCase();
-      const isEn = state.lang === 'en';
+      const isEn = state.lang !== 'zh';
       const scopeMap = isEn ? SCOPE_LABELS_EN : SCOPE_LABELS;
       const valMap = isEn ? VALUE_PREFIX_LABELS_EN : VALUE_PREFIX_LABELS;
       const numMap = isEn ? NUM_TRIGGERS_EN : NUM_TRIGGERS;
@@ -4687,7 +4691,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       if (node.kind === 'leaf') return node.text;
       const kids = (node.children || []).map(c => condNodeToText(c, depth + 1)).filter(Boolean);
       if (!kids.length) return '';
-      const isEn = state.lang === 'en';
+      const isEn = state.lang !== 'zh';
       if (node.op === 'NOT' && kids.length === 1) return isEn ? `Not: ${kids[0]}` : `不满足：${kids[0]}`;
       if (node.op === 'NOR') return isEn ? `None of (${kids.join(', ')})` : `以下均不满足（${kids.join('、')}）`;
       if (node.op === 'NAND') return isEn ? `Not all of (${kids.join(', ')})` : `不能同时满足（${kids.join('、')}）`;
@@ -4705,7 +4709,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       const kids = node.children || [];
       if (!kids.length) return '';
       if (node.op === 'NOT' && kids.length === 1 && kids[0].kind === 'leaf') {
-        return `<div class="cond-head"><span class="cond-badge op-not">${state.lang === 'en' ? 'Not' : '不满足'}</span><span class="cond-inline">${escapeHtml(kids[0].text)}</span></div>`;
+        return `<div class="cond-head"><span class="cond-badge op-not">${state.lang !== 'zh' ? 'Not' : '不满足'}</span><span class="cond-inline">${escapeHtml(kids[0].text)}</span></div>`;
       }
       if (node.op === 'SCOPE' && kids.length === 1 && kids[0].kind === 'leaf') {
         return `<div class="cond-head"><span class="cond-badge op-scope">${escapeHtml(node.label)}</span><span class="cond-inline">${escapeHtml(kids[0].text)}</span></div>`;
@@ -5446,8 +5450,8 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
         mainTreeNodes.forEach(n => tierSet.add(tierOf(n)));
         isolatedNodes.forEach(n => tierSet.add(tierOf(n)));
         const allTiers = Array.from(tierSet).filter(t => t >= 0 && t <= 5).sort((a, b) => a - b);
-        allTiers.forEach(t => {
-          const tierNodes = mainTreeNodes.filter(n => tierOf(n) === t);
+        allTiers.forEach(tierNum => {
+          const tierNodes = mainTreeNodes.filter(n => tierOf(n) === tierNum);
           let maxSub = 0;
           tierNodes.forEach(n => {
             const sc = subColMap.get(n.id) || 0;
@@ -5456,12 +5460,12 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
           const numSubCols = maxSub + 1;
           const zoneW = COL_PAD_X * 2 + numSubCols * CARD_W + (numSubCols - 1) * SUB_COL_GAP;
           columns.push({
-            key: `tier_${t}`,
+            key: `tier_${tierNum}`,
             isBridge: false,
-            rank: t,
-            tier: t,
-            badge: `T${t}`,
-            title: I18N[state.lang].zoneTierTitle.replace('{t}', String(t)),
+            rank: tierNum,
+            tier: tierNum,
+            badge: `T${tierNum}`,
+            title: t('zoneTierTitle', { t: String(tierNum) }),
             numSubCols,
             w: zoneW,
             nodes: tierNodes
@@ -5991,8 +5995,8 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       if (n.rare) cls += ' is-rare';
       if (n.dangerous) cls += ' is-dangerous';
 
-      const bldMore = n.blds && n.blds.length > 1 ? t('cardUnlockBldMore', { n: state.lang === 'en' ? n.blds.length - 1 : n.blds.length }) : '';
-      const uMore = n.unlocks && n.unlocks.length > 1 ? t('cardUnlockItemMore', { n: state.lang === 'en' ? n.unlocks.length - 1 : n.unlocks.length }) : '';
+      const bldMore = n.blds && n.blds.length > 1 ? t('cardUnlockBldMore', { n: state.lang !== 'zh' ? n.blds.length - 1 : n.blds.length }) : '';
+      const uMore = n.unlocks && n.unlocks.length > 1 ? t('cardUnlockItemMore', { n: state.lang !== 'zh' ? n.unlocks.length - 1 : n.unlocks.length }) : '';
       const effSummary = (n.eff && n.eff.length)
         ? n.eff[0]
         : (n.blds && n.blds.length
@@ -6321,7 +6325,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     }
 
     function renderDrawer() {
-      const n = NODE_MAP.get(state.selectedId);
+      const n = NODE_MAP.get(state.selectedId || state.lastAnchorId);
       if (!n) return;
       const am = AREA_META[n.area] || AREA_META.engineering;
       const outEdges = OUT_EDGES.get(n.id) || [];
@@ -6475,7 +6479,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
                   const chk = state.activeModIdx.has(key) ? 'checked' : '';
                   const eth = wModEthics[idx];
                   const hasMutexPeer = Boolean(eth && wModEthics.some((oe, j) => j !== idx && areEthicsMutuallyExclusive(eth, oe)));
-                  const axisLbl = eth ? (state.lang === 'en' ? ETHIC_AXIS_MAP[eth].labelEn : ETHIC_AXIS_MAP[eth].label) : '';
+                  const axisLbl = eth ? (state.lang !== 'zh' ? ETHIC_AXIS_MAP[eth].labelEn : ETHIC_AXIS_MAP[eth].label) : '';
                   const mutexTag = hasMutexPeer
                     ? `<span class="mod-mutex-hint" title="${escapeHtml(t('mutexTitle'))}">${t('mutexPrefix')}${escapeHtml(axisLbl)}</span>`
                     : '';
@@ -6717,11 +6721,10 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
         renderAll('fit');
       });
 
-      const langBtn = $('btnToggleLang');
-      if (langBtn) {
-        langBtn.addEventListener('click', () => {
-          const nextLang = state.lang === 'zh' ? 'en' : 'zh';
-          applyLanguage(nextLang, { persist: true, syncUrl: true, rerender: true });
+      const langSel = $('langSelect');
+      if (langSel) {
+        langSel.addEventListener('change', () => {
+          applyLanguage(langSel.value, { persist: true, syncUrl: true, rerender: true });
         });
       }
 
@@ -6885,7 +6888,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
         if ((n.eff || []).some(ef => ef.toLowerCase().includes(q))) return true;
         if ((n.blds || []).some(b => (b.name || '').toLowerCase().includes(q) || (b.id || '').toLowerCase().includes(q))) return true;
         if ((n.unlocks || []).some(u => (u.name || '').toLowerCase().includes(q) || (u.id || '').toLowerCase().includes(q))) return true;
-        const alt = state.lang === 'en' ? n._zh : n._en;
+        const alt = null;
         if (alt) {
           if ((alt.name || '').toLowerCase().includes(q)) return true;
           if ((alt.cat || '').toLowerCase().includes(q)) return true;
@@ -6903,7 +6906,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
         const hits = DB.nodes.filter(n => matchesMode(n) && nodeMatchesQuery(n, q)).slice(0, 18);
         dd.innerHTML = hits.length ? hits.map(h => {
           const am = AREA_META[h.area] || AREA_META.engineering;
-          const alt = state.lang === 'en' ? h._zh : h._en;
+          const alt = null;
           const altName = (alt && alt.name && alt.name !== h.name) ? ` · ${escapeHtml(alt.name)}` : '';
           return `<div class="search-item" data-search-id="${h.id}"><div><div style="font-weight:600;font-size:12px;">${escapeHtml(h.name)}</div><div style="font-size:10.5px;color:var(--text-muted);font-family:var(--font-mono);">${escapeHtml(h.id)}${altName}</div></div><span style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">${renderModeBadges(h, true)}<span class="node-tag" style="background:${am.bg};color:${am.color};">${am.label} T${h.tier}</span></span></div>`;
         }).join('') : `<div style="padding:12px;color:var(--text-muted);text-align:center;">${t('searchNoMatch')}</div>`;
@@ -7065,8 +7068,11 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     async function bootApp() {
       try {
         state.lang = detectInitialLang();
-        applyStaticI18n();
+        populateLangSelect();
         setBootProgress(15, t('bootLoad'));
+        await loadLangPack(state.lang).catch(() => loadLangPack('en').catch(() => null));
+        applyNodeLanguage(state.lang);
+        applyStaticI18n();
         initEvents();
         await nextFrame();
 
@@ -7263,26 +7269,25 @@ def copy_referenced_icons(dataset: dict[str, Any], stellaris_dir: Path, out_icon
     return copied
 
 
-def compile_lang_en_js(dataset: dict[str, Any]) -> str:
-    pack = dataset.get('lang_en') or {'meta': {'lang': 'en', 'loc_keys_loaded': 0, 'cond_loc_keys': 0, 'node_count': 0}, 'nodes': {}, 'condLoc': {}}
+def compile_lang_pack_js(lang_code: str, pack: dict[str, Any]) -> str:
     payload = json.dumps(pack, ensure_ascii=False, separators=(',', ':'))
-    return f'window.__STELLARIS_LANG_EN__ = {payload};\n'
+    code_json = json.dumps(lang_code)
+    return f'window.__STELLARIS_LANGS__=window.__STELLARIS_LANGS__||{{}};window.__STELLARIS_LANGS__[{code_json}]={payload};\n'
 
 
 def compile_stellaris_page(dataset: dict[str, Any], icon_mode: str = 'relative') -> str:
-    icon_base = './icons/' if icon_mode == 'copy' else '../../data/stellaris/icons/'
+    icon_base = './icons/' if icon_mode == 'copy' else '../data/stellaris/icons/'
     slim_nodes = []
     for n in dataset['nodes']:
+        slim_blds = [{'id': b['id'], 'icon': b.get('icon', '')} for b in (n.get('unlocked_buildings') or [])]
+        slim_unlocks = [{'id': u['id'], 'kind': u.get('kind', ''), 'icon': u.get('icon', '')} for u in (n.get('unlocked_items') or [])]
         slim_nodes.append({
             'id': n['id'],
             'kind': n['kind'],
             'icon': n.get('icon', ''),
-            'name': n['name'],
-            'desc': (n.get('desc') or '')[:220],
             'area': n['area'],
             'tier': n['tier'],
             'catId': n.get('category') or '',
-            'cat': n.get('category_name') or n.get('category') or '',
             'cost': n.get('cost', 0),
             'weight': n.get('weight', 0),
             'rare': bool(n.get('is_rare')),
@@ -7290,7 +7295,6 @@ def compile_stellaris_page(dataset: dict[str, Any], icon_mode: str = 'relative')
             'start': bool(n.get('start_tech')),
             'nomad': n.get('nomad_mode', 'both'),
             'ship': n.get('ship_mode', 'both'),
-            'eff': (n.get('effects') or [])[:10],
             'pAnd': n.get('prereq_and', []),
             'pOr': n.get('prereq_or_groups', []),
             'pot': n.get('potential_ast', []),
@@ -7300,14 +7304,19 @@ def compile_stellaris_page(dataset: dict[str, Any], icon_mode: str = 'relative')
             'apLinks': n.get('ap_links', []),
             'exAps': n.get('excludes_aps', []),
             'reqApCnt': n.get('req_ap_count'),
-            'blds': n.get('unlocked_buildings', []),
-            'unlocks': n.get('unlocked_items', []),
+            'blds': slim_blds,
+            'unlocks': slim_unlocks,
             'src': n.get('source_file', ''),
         })
     meta = dict(dataset['meta'])
     meta['icon_mode'] = icon_mode
     meta['icon_base'] = icon_base
-    payload = {'meta': meta, 'nodes': slim_nodes, 'edges': dataset['edges'], 'condLoc': dataset.get('cond_loc', {})}
+    payload = {
+        'meta': meta,
+        'langManifest': dataset.get('lang_manifest', []),
+        'nodes': slim_nodes,
+        'edges': dataset['edges'],
+    }
     embedded = json.dumps(payload, ensure_ascii=False, separators=(',', ':'))
     return HTML_TEMPLATE.replace('__EMBEDDED_JSON__', embedded)
 
@@ -7327,47 +7336,41 @@ def main() -> None:
         '--icon-mode',
         choices=('relative', 'copy'),
         default='copy',
-        help='Icon path mode: relative (../../data/stellaris/icons/, default) or copy (copy referenced .webp into docs/stellaris/icons/)',
+        help='Icon path mode: relative (../data/stellaris/icons/) or copy (copy referenced .webp into docs/icons/, default)',
     )
     args = parser.parse_args()
 
     repo_root = args.repo.resolve()
     docs_dir = repo_root / 'docs'
-    stellaris_out = docs_dir / 'stellaris'
-    stellaris_out.mkdir(parents=True, exist_ok=True)
+    docs_dir.mkdir(parents=True, exist_ok=True)
 
     stellaris_dir = args.stellaris_dir.resolve() if args.stellaris_dir else find_game_dir(repo_root, 'stellaris')
     if not stellaris_dir:
         raise SystemExit(f'Stellaris data directory not found (checked {repo_root / "data" / "stellaris"} and {repo_root / "stellaris"})')
 
-    print(f'[1/3] Parsing Stellaris game scripts: {stellaris_dir}')
+    print(f'[1/2] Parsing Stellaris game scripts: {stellaris_dir}')
     dataset = build_dataset(stellaris_dir)
     dataset['meta']['icon_mode'] = args.icon_mode
-    dataset['meta']['icon_base'] = './icons/' if args.icon_mode == 'copy' else '../../data/stellaris/icons/'
+    dataset['meta']['icon_base'] = './icons/' if args.icon_mode == 'copy' else '../data/stellaris/icons/'
     if args.icon_mode == 'copy':
-        copied = copy_referenced_icons(dataset, stellaris_dir, stellaris_out / 'icons')
+        copied = copy_referenced_icons(dataset, stellaris_dir, docs_dir / 'icons')
         dataset['meta']['icons_copied'] = copied
-        print(f'      [--icon-mode=copy] Copied {copied} referenced .webp icons to {stellaris_out / "icons"}')
-    graph_export = {k: v for k, v in dataset.items() if k != 'lang_en'}
-    (stellaris_out / 'graph.json').write_text(json.dumps(graph_export, ensure_ascii=False, indent=2), encoding='utf-8')
-    lang_en_js = compile_lang_en_js(dataset)
-    (stellaris_out / 'lang_en.js').write_text(lang_en_js, encoding='utf-8')
+        print(f'      [--icon-mode=copy] Copied {copied} referenced .webp icons to {docs_dir / "icons"}')
+    graph_export = {k: v for k, v in dataset.items() if k != 'lang_packs'}
+    (docs_dir / 'graph.json').write_text(json.dumps(graph_export, ensure_ascii=False, indent=2), encoding='utf-8')
+    langs_dir = docs_dir / 'langs'
+    langs_dir.mkdir(parents=True, exist_ok=True)
+    written_lang_files: list[str] = []
+    for lcode, lpack in (dataset.get('lang_packs') or {}).items():
+        lpath = langs_dir / f'lang_{lcode}.js'
+        lpath.write_text(compile_lang_pack_js(lcode, lpack), encoding='utf-8')
+        written_lang_files.append(lpath.name)
+    legacy_en = docs_dir / 'lang_en.js'
+    if legacy_en.exists():
+        legacy_en.unlink()
     html = compile_stellaris_page(dataset, icon_mode=args.icon_mode)
-    (stellaris_out / 'index.html').write_text(html, encoding='utf-8')
-    print(f'[2/3] Generated docs/stellaris/index.html, lang_en.js, and graph.json -> {json.dumps(dataset["meta"], ensure_ascii=False)}')
-
-    # Generate portal index.html
-    m = dataset['meta']
-    portal_html = (
-        PORTAL_HTML_TEMPLATE
-        .replace('__STELLARIS_VER__', str(m.get('version', 'v4.6.1')))
-        .replace('__TECH_CNT__', str(m.get('tech_count', 0)))
-        .replace('__AP_CNT__', str(m.get('ascension_perk_count', 0)))
-        .replace('__BLD_CNT__', str(m.get('building_count', 0)))
-        .replace('__EDGE_CNT__', str(m.get('edge_count', 0)))
-    )
-    (docs_dir / 'index.html').write_text(portal_html, encoding='utf-8')
-    print(f'[3/3] Generated landing page {docs_dir / "index.html"} — ready for GitHub Pages or local viewing.')
+    (docs_dir / 'index.html').write_text(html, encoding='utf-8')
+    print(f'[2/2] Generated docs/index.html, {len(written_lang_files)} language packs ({", ".join(written_lang_files)}), and graph.json -> {json.dumps(dataset["meta"], ensure_ascii=False)}')
 
 
 if __name__ == '__main__':

@@ -6,13 +6,11 @@ A zero-hardcoded-rules, zero-frontend-build-dependency Python pipeline that incr
 
 ## Features (`docs/`)
 
-* **Landing Page (`docs/index.html`)**: Entry page for the Stellaris Tech Tree, ready to serve via GitHub Pages (`main` branch, `/docs` folder).
-* **Stellaris Tech Tree & Ascension Perks (`docs/stellaris/`)**:
-  * **Automatic Bilingual Support (EN / ZH)**: Parses both `english` and `simp_chinese` vanilla localization into a lightweight language pack `lang_en.js` (compatible with local `file://` viewing and GitHub Pages caching). Automatically selects language via `URL (?lang=en|zh)` → `saved preference` → `browser language`, with instant top-right toggle and mixed EN/ZH/ID search.
-  * **Strict `T0`–`T5` Tier Columns & Sub-Discipline Bands**: Physics, Society, and Engineering trees are clustered by sub-discipline into subtle horizontal bands with left-aligned headers. Every tech card is placed in its true `T0`–`T5` tier zone (intra-tier prerequisite chains expand into sub-columns within the tier), and standalone techs below align strictly with the main tier boundaries.
-  * **Cross-Discipline Bridges & Quick Jump**: Symmetric persistent "Cross-Discipline Prerequisites / Unlocks" columns; selecting a node generates Y-sorted jump pills and direct cross-discipline navigation buttons, paired with a cross-discipline `↩ Back` history stack.
-  * **Instant Discipline Switching**: Persistent DOM/SVG layer caching with idle pre-rendering for zero-rebuild switching between Physics, Society, and Engineering.
-  * **Expandable Unlocks & Draw Weight Calculator**: Click unlocked ship components, buildings, starbase buildings/modules, districts, megastructures, edicts, or resolutions in the detail drawer to expand stats, costs, upkeep, and modifiers in place. Includes a live draw-weight calculator supporting opposing ethic axes, Gestalt mutual exclusion, and Sedentary/Nomadic & Mechanical/Bio-ship filters.
+* **Multi-Language Support (10 Official Languages, On-Demand Loading)**: Automatically discovers all synced Stellaris localization folders (`en`, `zh`, `ja`, `ko`, `ru`, `de`, `fr`, `es`, `pl`, `pt-BR`) and emits independent language packs under `docs/langs/lang_<code>.js` (loaded via dynamic `<script>` for both GitHub Pages and offline `file://` viewing). Automatically selects language via `URL (?lang=xx)` → `saved preference` → `browser language` → `en`, with a top-right language dropdown.
+* **Strict `T0`–`T5` Tier Columns & Sub-Discipline Bands**: Physics, Society, and Engineering trees are clustered by sub-discipline into subtle horizontal bands with left-aligned headers. Every tech card is placed in its true `T0`–`T5` tier zone (intra-tier prerequisite chains expand into sub-columns within the tier), and standalone techs below align strictly with the main tier boundaries.
+* **Cross-Discipline Bridges & Quick Jump**: Symmetric persistent "Cross-Discipline Prerequisites / Unlocks" columns; selecting a node generates Y-sorted jump pills and direct cross-discipline navigation buttons, paired with a cross-discipline `↩ Back` history stack.
+* **Instant Discipline Switching**: Persistent DOM/SVG layer caching with idle pre-rendering for zero-rebuild switching between Physics, Society, and Engineering.
+* **Expandable Unlocks & Draw Weight Calculator**: Click unlocked ship components, buildings, starbase buildings/modules, districts, megastructures, edicts, or resolutions in the detail drawer to expand stats, costs, upkeep, and modifiers in place. Includes a live draw-weight calculator supporting opposing ethic axes, Gestalt mutual exclusion, and Sedentary/Nomadic & Mechanical/Bio-ship filters.
 
 ## Repository Structure
 
@@ -20,11 +18,13 @@ A zero-hardcoded-rules, zero-frontend-build-dependency Python pipeline that incr
 stellaris-tech-tree/
 ├── README.md                 # Repository documentation
 ├── sync_paradox_data.py      # Cross-platform Steam scanner & incremental data/icon sync script (outputs to ./data/)
-├── build_stellaris.py        # Clausewitz script parser & bilingual static site builder
+├── build_stellaris.py        # Clausewitz script parser & multi-language static site builder
 ├── sync_and_build.bat        # Windows one-click script: sync data -> build Stellaris tech tree (with icons)
 └── docs/                     # Static site output for GitHub Pages
-    ├── index.html            # Landing page
-    └── stellaris/            # index.html + graph.json + lang_en.js + icons/ (referenced WebP icons)
+    ├── index.html            # Skeleton HTML/JS app + language-agnostic graph structure
+    ├── graph.json            # Full structured tech/ascension/unlock graph data
+    ├── langs/                # On-demand language packs (lang_en.js, lang_zh.js, lang_ja.js, ...)
+    └── icons/                # Referenced WebP icons
 ```
 
 > Note: The locally synced `data/` directory (raw vanilla game scripts, localization, and full icon cache) is excluded via `.gitignore` and never committed.
