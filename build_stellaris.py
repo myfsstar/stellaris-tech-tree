@@ -7143,6 +7143,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     }
   </script>
 <div id="footerDisclaimer" style="position:fixed;left:14px;bottom:10px;z-index:20;font-size:11px;color:rgba(148,163,184,0.68);background:rgba(10,15,28,0.72);padding:3px 8px;border-radius:6px;border:1px solid rgba(148,163,184,0.16);pointer-events:none;">非官方粉丝工具 · Stellaris 数据与图标版权归 Paradox Interactive AB 所有</div>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8b89c25ace4e4b528c82733f1c25bccc"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
 '''
@@ -7226,6 +7227,7 @@ PORTAL_HTML_TEMPLATE = r"""<!DOCTYPE html>
     <footer>由 build_stellaris.py 自动构建 · 支持 GitHub Pages 与本地 file:// 双击离线打开</footer>
   </div>
   <div style="text-align:center;margin-top:24px;font-size:12px;color:#64748b;">非官方粉丝工具 · Stellaris 游戏数据与图标素材版权归 Paradox Interactive AB 所有</div>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "8b89c25ace4e4b528c82733f1c25bccc"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
 """

@@ -19,7 +19,6 @@ A zero-hardcoded-rules, zero-frontend-build-dependency Python pipeline that incr
 ```text
 stellaris-tech-tree/
 ├── README.md                 # Repository documentation
-├── .gitignore                # Ignores local raw game data, personal mods, notes, and archives
 ├── sync_paradox_data.py      # Cross-platform Steam scanner & incremental data/icon sync script (outputs to ./data/)
 ├── build_stellaris.py        # Clausewitz script parser & bilingual static site builder
 ├── sync_and_build.bat        # Windows one-click script: sync data -> build Stellaris tech tree (with icons)
