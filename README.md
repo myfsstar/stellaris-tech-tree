@@ -1,6 +1,6 @@
-# Stellaris Tech Tree — Bilingual Interactive Tech Tree & Ascension Perks Viewer
+# Stellaris Tech Tree — Multi-Language Interactive Tech Tree & Ascension Perks Viewer
 
-A zero-hardcoded-rules, zero-frontend-build-dependency Python pipeline that incrementally extracts native **Stellaris** game scripts, bilingual localization (English / Simplified Chinese), and WebP icons from a local Steam installation, generating a static interactive tech tree site ready for GitHub Pages or offline viewing.
+A zero-hardcoded-rules, zero-frontend-build-dependency Python pipeline that incrementally extracts native **Stellaris** game scripts, all official localizations, and WebP icons from a local Steam installation, generating a static interactive tech tree site ready for GitHub Pages or offline viewing.
 
 **Live Site**: https://myfsstar.github.io/stellaris-tech-tree/
 
@@ -19,7 +19,7 @@ stellaris-tech-tree/
 ├── README.md                 # Repository documentation
 ├── sync_paradox_data.py      # Cross-platform Steam scanner & incremental data/icon sync script (outputs to ./data/)
 ├── build_stellaris.py        # Clausewitz script parser & multi-language static site builder
-├── sync_and_build.bat        # Windows one-click script: sync data -> build Stellaris tech tree (with icons)
+├── sync_and_build.bat        # Windows one-click script: sync Stellaris data -> build tech tree (with icons)
 └── docs/                     # Static site output for GitHub Pages
     ├── index.html            # Skeleton HTML/JS app + language-agnostic graph structure
     ├── graph.json            # Full structured tech/ascension/unlock graph data
@@ -34,19 +34,19 @@ stellaris-tech-tree/
 ### Requirements
 
 * **Python 3.10+** (standard library only, no `pip install` needed)
-* **Optional icon conversion**: Install `ffmpeg` (recommended) or `Pillow` to incrementally convert `.dds` icons to `.webp`. The builder defaults to `--icon-mode copy`, copying only referenced icons into `docs/stellaris/icons/`.
+* **Optional icon conversion**: Install `ffmpeg` (recommended) or `Pillow` to incrementally convert `.dds` icons to `.webp`. The builder defaults to `--icon-mode copy`, copying only referenced icons into `docs/icons/`.
 
 ### Option 1: Windows One-Click
 
-Double-click [`sync_and_build.bat`](./sync_and_build.bat) in the repository root to incrementally sync Steam game data and rebuild the bilingual tech tree.
+Double-click [`sync_and_build.bat`](./sync_and_build.bat) in the repository root to incrementally sync Steam Stellaris data and rebuild the multi-language tech tree.
 
 ### Option 2: Command Line (Windows / macOS / Linux)
 
 ```bash
-# 1. Auto-detect local Steam libraries and incrementally sync scripts, localization, and WebP icons to ./data/
-python sync_paradox_data.py
+# 1. Auto-detect local Steam libraries and incrementally sync Stellaris scripts, all localizations, and WebP icons to ./data/
+python sync_paradox_data.py --game stellaris
 
-# 2. Rebuild the bilingual interactive Stellaris tech tree & ascension perks viewer to ./docs/
+# 2. Rebuild the multi-language interactive Stellaris tech tree & ascension perks viewer to ./docs/
 python build_stellaris.py --icon-mode copy
 ```
 
@@ -56,11 +56,11 @@ Useful sync flags:
 # Detect local game paths only (no files written)
 python sync_paradox_data.py --detect-only
 
-# Sync Stellaris only, or skip icon conversion
+# Sync Stellaris scripts & localizations only (skip icon conversion)
 python sync_paradox_data.py --game stellaris --no-icons
 
 # Specify a custom non-Steam Stellaris installation directory
-python sync_paradox_data.py --stellaris-dir "/path/to/Stellaris"
+python sync_paradox_data.py --game stellaris --stellaris-dir "/path/to/Stellaris"
 ```
 
 ## Copyright Notice
