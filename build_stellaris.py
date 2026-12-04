@@ -7155,6 +7155,7 @@ PORTAL_HTML_TEMPLATE = r"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google-site-verification" content="clIc6aBYqjXnvLq2-kN1_1jUdBIP3DSnIRxmjREwE5M" />
   <title>Stellaris（群星）科技树与飞升图谱</title>
   <style>
     :root {
