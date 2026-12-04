@@ -1,0 +1,19 @@
+# Local synced Paradox game raw data (keep repo lightweight & copyright-safe)
+/data/
+/stellaris/
+/victoria3/
+.icon_cache.json
+manifest.json
+
+# Private personal local-mod helper scripts & local notes (never push to GitHub)
+local_*.py
+*.bat
+!sync_and_build.bat
+/PROJECT_NOTES_LOCAL.md
+/archive/
+
+# Python & OS artifacts
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
