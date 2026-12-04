@@ -52,13 +52,8 @@ GAMES: dict[str, dict[str, Any]] = {
                 "exclude_dirs": [],
             },
             {
-                "src": "localisation/simp_chinese",
-                "dst": "localisation/simp_chinese",
-                "exclude_dirs": [],
-            },
-            {
-                "src": "localisation/english",
-                "dst": "localisation/english",
+                "src": "localisation",
+                "dst": "localisation",
                 "exclude_dirs": [],
             },
         ],
@@ -101,13 +96,8 @@ GAMES: dict[str, dict[str, Any]] = {
             },
             {"src": "game/events", "dst": "events", "exclude_dirs": []},
             {
-                "src": "game/localization/simp_chinese",
-                "dst": "localization/simp_chinese",
-                "exclude_dirs": [],
-            },
-            {
-                "src": "game/localization/english",
-                "dst": "localization/english",
+                "src": "game/localization",
+                "dst": "localization",
                 "exclude_dirs": [],
             },
         ],
