@@ -5315,6 +5315,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
           const src = NODE_MAP.get(e.source);
           if (!src) return false;
           if (!state.focusOnly && src.area !== n.area) return false;
+          if (!state.focusOnly && (src.catId || '') !== (n.catId || '')) return false;
           return rankOrderOf(e.source) < rankOrderOf(n.id);
         });
         if (!candidates.length) return;
