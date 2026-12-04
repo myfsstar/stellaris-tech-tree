@@ -14,8 +14,8 @@ echo [ERROR] Python 3 not found in PATH.
 pause
 exit /b 1
 :run_sync
-echo [1/2] Syncing Paradox game data...
-%PY_CMD% "%ROOT%sync_paradox_data.py" --target-dir "%DATA_DIR%"
+echo [1/2] Syncing Stellaris game data...
+%PY_CMD% "%ROOT%sync_paradox_data.py" --game stellaris --target-dir "%DATA_DIR%"
 if errorlevel 1 goto :fail
 echo.
 echo [2/2] Building Stellaris Tech Tree (with icons)...
