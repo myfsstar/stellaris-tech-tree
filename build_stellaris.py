@@ -1955,6 +1955,8 @@ def extract_unlockable_details(
                             tags.append('Synthetic Physical' if is_en else '合成物理')
                     elif k == 'has_star_flag' and val == 'storm_system' and not neg:
                         tags.append('Storm System' if is_en else '风暴星系')
+                    elif k == 'is_gestalt' and ((val == 'no' and not neg) or (val == 'yes' and neg)):
+                        tags.append('Non-Gestalt' if is_en else '非格式塔')
                     elif k in bool_tag_map and val == 'yes' and not neg:
                         tags.append(bool_tag_map[k])
 
@@ -2062,6 +2064,7 @@ def extract_unlockable_details(
 
         # Group mutually-exclusive triggered branches of the same modifier key into one progression line
         used_idx: set[int] = set()
+        fallback_special: list[str] = []
         for i, rec in enumerate(trig_records):
             if i in used_idx or len(effects) >= 8:
                 continue
@@ -2118,9 +2121,19 @@ def extract_unlockable_details(
                     effects.append(merged)
             else:
                 used_idx.add(i)
-                tagged = f"[{rec['tag']}] {rec['eff']}" if rec['tag'] else rec['eff']
-                if tagged not in effects:
-                    effects.append(tagged)
+                if rec['tag'] in ('Special', '特殊条件'):
+                    fallback_special.append(f"[{rec['tag']}] {rec['eff']}")
+                else:
+                    tagged = f"[{rec['tag']}] {rec['eff']}" if rec['tag'] else rec['eff']
+                    if tagged not in effects:
+                        effects.append(tagged)
+
+        if not effects and fallback_special:
+            for sp in fallback_special:
+                if sp not in effects:
+                    effects.append(sp)
+                if len(effects) >= 8:
+                    break
 
     # Custom tooltips in effect / on_finished / on_built / triggered_desc blocks
     if len(effects) < 8:
