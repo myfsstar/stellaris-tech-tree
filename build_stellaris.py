@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import shutil
@@ -7566,10 +7567,17 @@ def main() -> None:
     langs_dir = docs_dir / 'langs'
     langs_dir.mkdir(parents=True, exist_ok=True)
     written_lang_files: list[str] = []
+    lang_hashes: dict[str, str] = {}
     for lcode, lpack in (dataset.get('lang_packs') or {}).items():
         lpath = langs_dir / f'lang_{lcode}.js'
-        lpath.write_text(compile_lang_pack_js(lcode, lpack), encoding='utf-8')
+        lcontent = compile_lang_pack_js(lcode, lpack)
+        lpath.write_text(lcontent, encoding='utf-8')
+        lang_hashes[lcode] = hashlib.md5(lcontent.encode('utf-8')).hexdigest()[:8]
         written_lang_files.append(lpath.name)
+    for m_entry in (dataset.get('lang_manifest') or []):
+        h = lang_hashes.get(m_entry.get('code', ''))
+        if h:
+            m_entry['file'] = f"./langs/lang_{m_entry['code']}.js?v={h}"
     legacy_en = docs_dir / 'lang_en.js'
     if legacy_en.exists():
         legacy_en.unlink()
