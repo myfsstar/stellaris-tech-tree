@@ -571,10 +571,10 @@ def propagate_exclusive_modes(all_nodes: list[dict[str, Any]]) -> dict[str, int]
 
 
 LOC_LINE_RE = re.compile(r'^\s*([A-Za-z0-9_.\-]+):\d*\s+"((?:\\.|[^"\\])*)"')
-COLOR_STRIP_RE = re.compile(r'§[A-Za-z0-9!]|£[A-Za-z0-9_]+£|\[\'[^\']+\'\]')
+COLOR_STRIP_RE = re.compile(r'§[A-Za-z0-9!]|\[\'[^\']+\'\]')
 
 
-def load_localisation(loc_dir: Path, lang: str = 'zh') -> dict[str, str]:
+def load_localisation(loc_dir: Path, lang: str = 'zh', variables: dict[str, float] | None = None) -> dict[str, str]:
     loc: dict[str, str] = {}
     if not loc_dir.exists():
         return loc
@@ -602,18 +602,79 @@ def load_localisation(loc_dir: Path, lang: str = 'zh') -> dict[str, str]:
                     loc[k] = nv
                     if nv:
                         loc_lower[k.lower()] = nv
-    # Clean leftover Paradox formatting placeholders & runtime [...] bracket macros
+    # Resolve £resource£ inline icons into localized resource names (avoiding duplicates)
+    icon_alias = {
+        'physics': 'physics_research',
+        'society': 'society_research',
+        'engineering': 'engineering_research',
+        'trade_value': 'trade',
+        'pop': 'POP',
+        'job': 'JOB',
+        'unity': 'unity',
+        'energy': 'energy',
+        'minerals': 'minerals',
+        'food': 'food',
+        'alloys': 'alloys',
+        'consumer_goods': 'consumer_goods',
+        'minor_artifacts': 'minor_artifacts',
+        'exotic_gases': 'exotic_gases',
+        'rare_crystals': 'rare_crystals',
+        'volatile_motes': 'volatile_motes',
+        'sr_dark_matter': 'sr_dark_matter',
+        'sr_zro': 'sr_zro',
+        'sr_living_metal': 'sr_living_metal',
+        'nanites': 'nanites',
+        'astral_threads': 'astral_threads',
+        'amenities': 'amenities',
+        'housing': 'housing',
+    }
+    icon_tok_re = re.compile(r'£([A-Za-z0-9_]+)£')
+    script_var_re = re.compile(r'\$(@[A-Za-z0-9_]+)(?:\|([^$]+))?\$')
     clean_placeholder_re = re.compile(r'\$(?:POINTS|VAL|VALUE|NUM)[^$]*\$')
     placeholder_word = 'value' if lang == 'en' else '数值'
 
+    def _fmt_script_var(m: re.Match[str]) -> str:
+        if not variables:
+            return m.group(0)
+        vname = m.group(1)
+        fmt = m.group(2) or ''
+        val = variables.get(vname)
+        if val is None:
+            return m.group(0)
+        if '%' in fmt:
+            pct = val * 100.0
+            sign = '+' if ('+' in fmt and pct >= 0) else ''
+            s = f'{pct:.1f}'.rstrip('0').rstrip('.')
+            return f'{sign}{s}%'
+        s = f'{val:.2f}'.rstrip('0').rstrip('.')
+        sign = '+' if ('+' in fmt and val >= 0) else ''
+        return f'{sign}{s}'
+
     for k, v in list(loc.items()):
         nv = v
+        if '£' in nv:
+            def _sub_icon(m: re.Match[str]) -> str:
+                raw_ic = m.group(1).lower()
+                alias = icon_alias.get(raw_ic, raw_ic)
+                lbl = loc.get(alias) or loc_lower.get(alias.lower()) or ''
+                if lbl and '£' not in lbl and '$' not in lbl and len(lbl) <= 20:
+                    # Avoid duplicating if the label is already adjacent to the icon
+                    start, end = m.span()
+                    ctx = nv[max(0, start - len(lbl) - 2):min(len(nv), end + len(lbl) + 2)]
+                    if lbl in ctx:
+                        return ''
+                    return lbl
+                return ''
+            nv = icon_tok_re.sub(_sub_icon, nv)
         if '$' in nv:
+            if variables and '$@' in nv:
+                nv = script_var_re.sub(_fmt_script_var, nv)
+            nv = nv.replace('$t$', '')
             nv = clean_placeholder_re.sub(placeholder_word, nv)
         if '[' in nv:
             nv = clean_dynamic_placeholders(nv, lang=lang)
         if nv != v:
-            loc[k] = nv.strip()
+            loc[k] = re.sub(r'\s{2,}', ' ', nv).strip()
     return loc
 
 
@@ -1823,19 +1884,73 @@ def extract_unlockable_details(
         if upk_str:
             stats.append(f'{"Upkeep" if is_en else "维护"}: {upk_str}')
 
+    def _summarize_potential_tag(pot_blk: Any) -> str:
+        if not isinstance(pot_blk, list):
+            return ''
+        tags: list[str] = []
+        neg_cloning = False
+
+        def _walk_pot(blk: list[Any], neg: bool = False) -> None:
+            nonlocal neg_cloning
+            for item in blk:
+                if item[0] != 'kv':
+                    continue
+                k, val = item[1], item[3]
+                if k in ('NOT', 'NOR', 'NAND') and isinstance(val, list):
+                    _walk_pot(val, not neg)
+                    continue
+                if k in ('AND', 'OR', 'owner', 'owner?', 'planet', 'from', 'root') and isinstance(val, list):
+                    _walk_pot(val, neg)
+                    continue
+                if k == 'exists':
+                    continue
+                if isinstance(val, str):
+                    if k == 'has_cloning_tradition':
+                        if (val == 'no' and not neg) or (val == 'yes' and neg):
+                            neg_cloning = True
+                        else:
+                            lbl = loc.get('tradition_cloning') or ('Cloning' if is_en else '克隆传统')
+                            tags.append(lbl)
+                    elif k in ('has_tradition', 'has_active_tradition', 'has_swapped_tradition', 'has_civic', 'has_valid_civic', 'has_origin', 'has_technology', 'has_ascension_perk', 'has_ethic', 'has_authority'):
+                        if not neg:
+                            lbl = loc.get(val) or loc_lower.get(val.lower()) or ''
+                            if lbl and len(lbl) <= 24:
+                                tags.append(lbl)
+                    elif k == 'has_country_flag' and 'clone_army' in val:
+                        tags.append('Clone Army' if is_en else '克隆军')
+                    elif k in ('is_gestalt', 'is_machine_empire', 'is_hive_empire', 'is_megacorp', 'is_wilderness_empire') and val == 'yes' and not neg:
+                        tmap = {
+                            'is_gestalt': ('Gestalt' if is_en else '格式塔'),
+                            'is_machine_empire': ('Machine' if is_en else '机械智能'),
+                            'is_hive_empire': ('Hive Mind' if is_en else '蜂巢思维'),
+                            'is_megacorp': ('MegaCorp' if is_en else '巨型企业'),
+                            'is_wilderness_empire': ('Wilderness' if is_en else '荒野生态'),
+                        }
+                        tags.append(tmap[k])
+
+        _walk_pot(pot_blk)
+        uniq = list(dict.fromkeys(tags))
+        if uniq:
+            return ' + '.join(uniq[:2])
+        if neg_cloning:
+            return 'Base' if is_en else '基础'
+        return 'Conditional' if is_en else '条件'
+
     effects: list[str] = []
-    mod_block_keys = (
+    uncond_mod_keys = (
         'modifier', 'planet_modifier', 'country_modifier', 'station_modifier',
         'ship_modifier', 'system_modifier', 'orbit_modifier', 'army_modifier',
+    )
+    triggered_mod_keys = (
         'triggered_planet_modifier', 'triggered_country_modifier',
         'triggered_station_modifier', 'triggered_system_modifier',
         'triggered_ship_modifier',
     )
     skip_mod_keys = {
         'potential', 'trigger', 'mult', 'multiplier', 'show_only_custom_tooltip',
-        'hidden_effect', 'description_parameters', 'text', 'fail_text',
+        'hidden_effect', 'description_parameters', 'text', 'fail_text', 'modifier',
     }
-    for mkey in mod_block_keys:
+    for mkey in uncond_mod_keys:
         for mblk in get_all(block, mkey):
             if not isinstance(mblk, list):
                 continue
@@ -1851,6 +1966,30 @@ def extract_unlockable_details(
                 break
         if len(effects) >= 8:
             break
+
+    if len(effects) < 8:
+        for mkey in triggered_mod_keys:
+            for mblk in get_all(block, mkey):
+                if not isinstance(mblk, list):
+                    continue
+                pot_blk = get_first(mblk, 'potential') or get_first(mblk, 'trigger')
+                cond_tag = _summarize_potential_tag(pot_blk) if pot_blk else ''
+                mod_entries = [it for it in mblk if it[0] == 'kv' and it[1] not in skip_mod_keys]
+                nested_mod = get_first(mblk, 'modifier')
+                if isinstance(nested_mod, list):
+                    mod_entries.extend(it for it in nested_mod if it[0] == 'kv' and it[1] not in skip_mod_keys)
+                for it in mod_entries:
+                    eff = format_modifier_effect(it[1], it[3], local_vars, loc, loc_lower, lang=lang)
+                    if eff:
+                        tagged = f'[{cond_tag}] {eff}' if cond_tag else eff
+                        if tagged not in effects:
+                            effects.append(tagged)
+                    if len(effects) >= 8:
+                        break
+                if len(effects) >= 8:
+                    break
+            if len(effects) >= 8:
+                break
 
     # Custom tooltips in effect / on_finished / on_built / triggered_desc blocks
     if len(effects) < 8:
@@ -2166,7 +2305,7 @@ def lookup_cond_loc_value(
         if not v:
             return None
         v = COLOR_STRIP_RE.sub('', v).strip()
-        if not v or len(v) > 64 or v.lower() == key_cand.lower():
+        if not v or len(v) > 64 or v.lower() == key_cand.lower() or re.search(r'\$[A-Z0-9_]+(?:\|[^$]+)?\$', v):
             return None
         return v
 
@@ -2318,7 +2457,7 @@ def build_single_lang_pack(
     code = lang_entry['code']
     folder = lang_entry['folder']
     extractor_lang = 'zh' if code == 'zh' else 'en'
-    loc_map = load_localisation(root / 'localisation' / folder, lang=extractor_lang)
+    loc_map = load_localisation(root / 'localisation' / folder, lang=extractor_lang, variables=variables)
     loc_lower = build_loc_lower(loc_map)
 
     nodes_out: dict[str, dict[str, Any]] = {}
@@ -4132,6 +4271,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       federation: '所属联邦满足',
       any_owned_nonprimary_starbase: '任意己方非主星基满足',
       solar_system: '所在星系满足',
+      species: '物种',
       space_owner: '星系归属帝国满足',
       any_system_megastructure: '星系内存在巨构满足',
     };
@@ -4171,6 +4311,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       is_planet_class: '星球类型为',
       is_country_type: '国家类型为',
       is_species_class: '物种类别为',
+      is_archetype: '物种原型为',
       has_federation_type: '联邦类型为',
       has_seen_any_bypass: '已发现星系通道类型',
       has_starbase_building: '星基建有建筑',
