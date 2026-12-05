@@ -3312,30 +3312,59 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     .cat-lane {
       position: absolute; border-radius: 12px;
       border: 1px solid rgba(148, 163, 184, 0.16);
-      border-left-width: 4px;
+      border-left-width: 5px;
       pointer-events: none;
       box-sizing: border-box;
+      overflow: hidden;
+    }
+    .cat-lane-watermark {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: space-around;
+      pointer-events: none; user-select: none; overflow: hidden;
+    }
+    .cat-lane-wm-text {
+      font-weight: 900; letter-spacing: 0.14em; line-height: 1;
+      opacity: 0.068; white-space: nowrap; text-transform: uppercase;
     }
     .cat-lane-header {
-      position: absolute; top: 12px; left: 12px;
-      padding: 8px 10px; border-radius: 9px;
-      background: rgba(9, 13, 22, 0.84);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
-      display: flex; flex-direction: column; gap: 3px;
+      position: absolute; top: 14px; left: 12px;
+      padding: 10px 12px; border-radius: 10px;
+      background: rgba(9, 13, 22, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.36);
+      display: flex; flex-direction: column; gap: 4px;
       box-sizing: border-box; pointer-events: none;
     }
     .cat-lane-title {
-      display: flex; align-items: center; gap: 6px;
-      font-size: 12.5px; font-weight: 700; line-height: 1.3;
+      display: flex; align-items: center; gap: 7px;
+      font-size: 15px; font-weight: 800; line-height: 1.25;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .cat-lane-dot {
-      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+      width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
     }
     .cat-lane-count {
-      font-family: var(--font-mono); font-size: 10.5px; color: var(--text-secondary);
-      padding-left: 14px;
+      font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary);
+      padding-left: 17px;
+    }
+    .cat-lane-overlay {
+      position: absolute; inset: 0; pointer-events: none; z-index: 16; overflow: hidden;
+    }
+    .cat-lane-sticky-pill {
+      position: absolute; left: 12px;
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 6px 12px; border-radius: 9px;
+      background: rgba(9, 13, 22, 0.84);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-left-width: 4px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+      font-size: 12.5px; font-weight: 800; line-height: 1.2;
+      white-space: nowrap; pointer-events: none;
+    }
+    .cat-lane-sticky-pill .pill-cnt {
+      font-family: var(--font-mono); font-size: 10.5px; font-weight: 600;
+      color: var(--text-secondary); margin-left: 2px;
     }
     .cat-lane-tag {
       position: absolute; top: 6px; left: 10px; font-size: 10.5px; font-weight: 700;
@@ -3797,6 +3826,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
           <div class="edge-jump-layer" id="edgeJumpLayer"></div>
         </div>
         <div class="floating-return-bar" id="floatingReturnBar" aria-live="polite"></div>
+        <div class="cat-lane-overlay" id="catLaneOverlay"></div>
         <div class="floating-legend" id="floatingLegend">
           <span class="legend-item"><span class="legend-line" style="background:#38bdf8;"></span><span data-i18n="legendOrtho">主干直角折线</span></span>
           <span class="legend-item"><span class="legend-line" style="background:linear-gradient(90deg,#38bdf8,#f97316);"></span><span data-i18n="legendGlow">悬停/选中发光曲线</span></span>
@@ -3878,6 +3908,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       : [{ code: 'en', label: 'English', htmlLang: 'en', file: './langs/lang_en.js', prefixes: ['en'] }];
     const LANG_BY_CODE = new Map(LANG_MANIFEST.map(m => [m.code, m]));
     const LANG_LOAD_PROMISES = new Map();
+    const LANG_DETAIL_PROMISES = new Map();
 
     const BOOT_UI_FALLBACK = {
       pageTitle: 'Stellaris Interactive Tech Tree & Ascension Perks',
@@ -3939,6 +3970,86 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     function getLoadedLangPack(code) {
       if (typeof window === 'undefined' || !window.__STELLARIS_LANGS__) return null;
       return window.__STELLARIS_LANGS__[code] || null;
+    }
+
+    function getLoadedLangDetailPack(code) {
+      if (typeof window === 'undefined' || !window.__STELLARIS_LANG_DETAILS__) return null;
+      return window.__STELLARIS_LANG_DETAILS__[code] || null;
+    }
+
+    function loadLangDetailPack(code) {
+      const target = LANG_BY_CODE.has(code) ? code : (LANG_BY_CODE.has('en') ? 'en' : LANG_MANIFEST[0].code);
+      const cached = getLoadedLangDetailPack(target);
+      if (cached) return Promise.resolve(cached);
+      if (LANG_DETAIL_PROMISES.has(target)) return LANG_DETAIL_PROMISES.get(target);
+      const entry = LANG_BY_CODE.get(target);
+      const srcUrl = (entry && entry.detailFile) ? entry.detailFile : `./langs/lang_${target}_detail.js`;
+      const p = new Promise((resolve) => {
+        if (typeof document === 'undefined') { resolve(null); return; }
+        const script = document.createElement('script');
+        script.src = srcUrl;
+        script.async = true;
+        script.onload = () => resolve(getLoadedLangDetailPack(target) || null);
+        script.onerror = () => { LANG_DETAIL_PROMISES.delete(target); resolve(null); };
+        document.head.appendChild(script);
+      });
+      LANG_DETAIL_PROMISES.set(target, p);
+      return p;
+    }
+
+    function applyNodeDetailLanguage(lang) {
+      const dpack = getLoadedLangDetailPack(lang);
+      if (!dpack) return false;
+      COND_LOC = (dpack.condLoc && typeof dpack.condLoc === 'object') ? dpack.condLoc : COND_LOC;
+      COND_LOC_LOWER = {};
+      for (const [k, v] of Object.entries(COND_LOC)) {
+        if (v) COND_LOC_LOWER[k.toLowerCase()] = v;
+      }
+      const dNodes = dpack.nodes || {};
+      (DB.nodes || []).forEach(n => {
+        const dn = dNodes[n.id];
+        if (!dn) return;
+        if (dn.desc) n.desc = dn.desc;
+        if (Array.isArray(dn.eff)) n.eff = dn.eff;
+        if (Array.isArray(n.blds) && dn.blds) {
+          n.blds.forEach(b => {
+            const db = dn.blds[b.id];
+            if (!db) return;
+            if (db.name) b.name = db.name;
+            b.desc = db.desc || '';
+            b.stats = db.stats || '';
+            b.effects = db.effects || '';
+            b.upkeep = Array.isArray(db.upkeep) ? db.upkeep : [];
+            b.produces = Array.isArray(db.produces) ? db.produces : [];
+          });
+        }
+        if (Array.isArray(n.unlocks) && dn.unlocks) {
+          n.unlocks.forEach(u => {
+            const du = dn.unlocks[u.id];
+            if (!du) return;
+            if (du.name) u.name = du.name;
+            if (du.type) u.type = du.type;
+            u.desc = du.desc || '';
+            u.stats = du.stats || '';
+            u.effects = du.effects || '';
+          });
+        }
+      });
+      return true;
+    }
+
+    function ensureLangDetailsLoaded(lang) {
+      const target = lang || state.lang;
+      if (getLoadedLangDetailPack(target)) {
+        applyNodeDetailLanguage(target);
+        return Promise.resolve(true);
+      }
+      return loadLangDetailPack(target).then(dp => {
+        if (!dp || state.lang !== target) return false;
+        applyNodeDetailLanguage(target);
+        renderDrawer();
+        return true;
+      });
     }
 
     function loadLangPack(code) {
@@ -4185,6 +4296,9 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
           });
         }
       });
+      if (getLoadedLangDetailPack(lang)) {
+        applyNodeDetailLanguage(lang);
+      }
       if (Array.isArray(state.navStack)) {
         state.navStack.forEach(entry => {
           const nd = NODE_MAP.get(entry.nodeId);
@@ -4258,6 +4372,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       }
       if (opts.rerender) {
         renderAll('none');
+        ensureLangDetailsLoaded(nextLang);
         scheduleIdlePrerender(300);
       }
     }
@@ -5488,6 +5603,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
           state.visibleEdges = cachedLayout.visibleEdges;
           state.nodePositions = cachedLayout.positions;
           state.worldBounds = { ...cachedLayout.worldBounds };
+          state.catLanes = cachedLayout.catLanes || [];
           const world = $('canvasWorld');
           if (world) {
             world.style.width = cachedLayout.worldW + 'px';
@@ -5506,6 +5622,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       }
       let zonesHtml = '';
       let tiersHtml = '';
+      let layoutCatLanes = [];
 
       // --- Step A: Strict Vanilla Tier (T0..T5) + Same-Tier Local Sub-Columns (no L6/L7!) ---
       const tierOf = n => Math.max(0, Math.min(5, Number(n && n.tier) || 0));
@@ -5995,12 +6112,16 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
 
         const laneLeft = PAD_X;
         const laneW = Math.max(960, colsRightX - laneLeft + 10);
+        layoutCatLanes = catLanes.map(lane => ({ ...lane, left: laneLeft }));
         zonesHtml = catLanes.map(lane => {
-          const bgGrad = `linear-gradient(90deg, ${hexToRgba(lane.color, 0.13)} 0%, ${hexToRgba(lane.color, 0.055)} 22%, ${hexToRgba(lane.color, 0.032)} 100%)`;
+          const bgGrad = `linear-gradient(90deg, ${hexToRgba(lane.color, 0.14)} 0%, ${hexToRgba(lane.color, 0.06)} 22%, ${hexToRgba(lane.color, 0.035)} 100%)`;
+          const wmSize = Math.min(132, Math.max(48, Math.round(lane.height * 0.20)));
+          const wmCopies = laneW > 1800 ? 3 : 2;
+          const wmHtml = `<div class="cat-lane-watermark">${Array.from({ length: wmCopies }, () => `<span class="cat-lane-wm-text" style="font-size:${wmSize}px;color:${lane.color};">${escapeHtml(lane.name)}</span>`).join('')}</div>`;
           const headerHtml = CAT_GUTTER_W > 0 ? `
-            <div class="cat-lane-header" data-cat-lane-header="${lane.key}" style="width:${CAT_GUTTER_W - 22}px;border-color:${hexToRgba(lane.color, 0.42)};">
+            <div class="cat-lane-header" data-cat-lane-header="${lane.key}" style="width:${CAT_GUTTER_W - 22}px;border-color:${hexToRgba(lane.color, 0.48)};">
               <div class="cat-lane-title" style="color:${lane.color};" title="${escapeHtml(lane.name)}">
-                <span class="cat-lane-dot" style="background:${lane.color};box-shadow:0 0 8px ${hexToRgba(lane.color, 0.55)};"></span>
+                <span class="cat-lane-dot" style="background:${lane.color};box-shadow:0 0 8px ${hexToRgba(lane.color, 0.6)};"></span>
                 <span style="overflow:hidden;text-overflow:ellipsis;">${lane.name}</span>
               </div>
               <div class="cat-lane-count">${t('countTechs', { n: lane.count })}</div>
@@ -6012,6 +6133,7 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
           `;
           return `
             <div class="cat-lane" data-cat-lane="${lane.key}" style="left:${laneLeft}px;top:${lane.top}px;width:${laneW}px;height:${lane.height}px;background:${bgGrad};border-left-color:${lane.color};border-top-color:${hexToRgba(lane.color, 0.24)};border-bottom-color:${hexToRgba(lane.color, 0.16)};border-right-color:${hexToRgba(lane.color, 0.14)};">
+              ${wmHtml}
               ${headerHtml}
             </div>
           `;
@@ -6129,8 +6251,10 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       }
       if (applyToState) {
         state.nodePositions = positions;
+        state.catLanes = layoutCatLanes;
       }
       const layout = {
+        catLanes: layoutCatLanes,
         cacheKey: layoutCacheKey,
         area: targetArea,
         visibleNodes,
@@ -6533,6 +6657,9 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
     function renderDrawer() {
       const n = NODE_MAP.get(state.selectedId || state.lastAnchorId);
       if (!n) return;
+      if (!getLoadedLangDetailPack(state.lang)) {
+        ensureLangDetailsLoaded(state.lang);
+      }
       const am = AREA_META[n.area] || AREA_META.engineering;
       const outEdges = OUT_EDGES.get(n.id) || [];
       const wModEthics = (n.wMods || []).map(m => extractSingleEthicFromExpr(m.expr));
@@ -6731,10 +6858,48 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
       state.panAnimRaf = null;
     }
 
+    function renderCatLaneOverlay() {
+      const overlay = $('catLaneOverlay');
+      if (!overlay) return;
+      const lanes = state.catLanes || [];
+      if (!lanes.length || state.focusOnly || state.area === 'ascension') {
+        if (overlay.innerHTML) overlay.innerHTML = '';
+        return;
+      }
+      const vp = $('canvasViewport');
+      const vh = (vp && vp.clientHeight) ? vp.clientHeight : 600;
+      const { x, y, scale } = state.transform;
+      const pills = [];
+      let lastBottom = -999;
+      for (const lane of lanes) {
+        const syTop = y + lane.top * scale;
+        const syBot = y + (lane.top + lane.height) * scale;
+        if (syBot < 32 || syTop > vh - 46) continue;
+        // Show floating screen-space badge when left gutter header is panned off-screen OR zoomed out small
+        const headerRightScreenX = x + ((lane.left || 40) + 145) * scale;
+        if (headerRightScreenX > 36 && scale >= 0.68 && syTop >= 6) continue;
+        let py = Math.max(12, Math.round(syTop + 10));
+        py = Math.min(py, Math.max(12, Math.round(syBot - 38)));
+        py = Math.min(py, vh - 58);
+        if (py < lastBottom + 6) py = lastBottom + 6;
+        if (py > vh - 54) continue;
+        lastBottom = py + 30;
+        pills.push(
+          `<div class="cat-lane-sticky-pill" style="top:${py}px;border-left-color:${lane.color};border-color:${hexToRgba(lane.color, 0.42)};color:${lane.color};">` +
+          `<span class="cat-lane-dot" style="background:${lane.color};box-shadow:0 0 8px ${hexToRgba(lane.color, 0.6)};"></span>` +
+          `<span>${escapeHtml(lane.name)}</span>` +
+          `<span class="pill-cnt">· ${lane.count}</span>` +
+          `</div>`
+        );
+      }
+      overlay.innerHTML = pills.join('');
+    }
+
     function applyTransform() {
       const { x, y, scale } = state.transform;
       $('canvasWorld').style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
       $('zoomPct').textContent = Math.round(scale * 100) + '%';
+      renderCatLaneOverlay();
     }
 
     function computeCenterTransform(id, minScale = 0.72) {
@@ -7337,7 +7502,13 @@ HTML_TEMPLATE = r'''<!DOCTYPE html>
         await nextFrame();
 
         setBootProgress(100, t('bootDone'));
-        await new Promise(r => setTimeout(r, 140));
+        await new Promise(r => setTimeout(r, 90));
+        // Background-load rich drawer details & condition dictionary right after first paint
+        if (typeof requestIdleCallback === 'function') {
+          requestIdleCallback(() => ensureLangDetailsLoaded(state.lang), { timeout: 400 });
+        } else {
+          setTimeout(() => ensureLangDetailsLoaded(state.lang), 60);
+        }
         scheduleIdlePrerender(300);
       } catch (err) {
         console.error('[Stellaris TechTree] boot error:', err);
@@ -7475,10 +7646,53 @@ def copy_referenced_icons(dataset: dict[str, Any], stellaris_dir: Path, out_icon
     return copied
 
 
+def split_lang_pack(pack: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Split a full language pack into a lightweight core pack (canvas + UI) and a lazy detail pack (drawer + conditions)."""
+    core_nodes: dict[str, dict[str, Any]] = {}
+    detail_nodes: dict[str, dict[str, Any]] = {}
+    for nid, nd in (pack.get('nodes') or {}).items():
+        c_nd: dict[str, Any] = {
+            'name': nd.get('name', nid),
+            'cat': nd.get('cat', ''),
+            'desc': (nd.get('desc') or '')[:120],
+        }
+        d_nd: dict[str, Any] = {}
+        if nd.get('desc') and len(nd['desc']) > 120:
+            d_nd['desc'] = nd['desc']
+        if nd.get('eff'):
+            d_nd['eff'] = nd['eff']
+        if nd.get('blds'):
+            c_nd['blds'] = {bid: {'name': b.get('name', bid)} for bid, b in nd['blds'].items()}
+            d_nd['blds'] = nd['blds']
+        if nd.get('unlocks'):
+            c_nd['unlocks'] = {uid: {'name': u.get('name', uid), 'type': u.get('type', '')} for uid, u in nd['unlocks'].items()}
+            d_nd['unlocks'] = nd['unlocks']
+        core_nodes[nid] = c_nd
+        if d_nd:
+            detail_nodes[nid] = d_nd
+    core_pack = {
+        'meta': pack.get('meta', {}),
+        'ui': pack.get('ui', {}),
+        'areas': pack.get('areas', {}),
+        'nodes': core_nodes,
+    }
+    detail_pack = {
+        'nodes': detail_nodes,
+        'condLoc': pack.get('condLoc', {}),
+    }
+    return core_pack, detail_pack
+
+
 def compile_lang_pack_js(lang_code: str, pack: dict[str, Any]) -> str:
     payload = json.dumps(pack, ensure_ascii=False, separators=(',', ':'))
     code_json = json.dumps(lang_code)
     return f'window.__STELLARIS_LANGS__=window.__STELLARIS_LANGS__||{{}};window.__STELLARIS_LANGS__[{code_json}]={payload};\n'
+
+
+def compile_lang_detail_pack_js(lang_code: str, detail_pack: dict[str, Any]) -> str:
+    payload = json.dumps(detail_pack, ensure_ascii=False, separators=(',', ':'))
+    code_json = json.dumps(lang_code)
+    return f'window.__STELLARIS_LANG_DETAILS__=window.__STELLARIS_LANG_DETAILS__||{{}};window.__STELLARIS_LANG_DETAILS__[{code_json}]={payload};\n'
 
 
 def compile_stellaris_page(dataset: dict[str, Any], icon_mode: str = 'relative') -> str:
@@ -7567,17 +7781,25 @@ def main() -> None:
     langs_dir = docs_dir / 'langs'
     langs_dir.mkdir(parents=True, exist_ok=True)
     written_lang_files: list[str] = []
-    lang_hashes: dict[str, str] = {}
+    lang_hashes: dict[str, tuple[str, str]] = {}
     for lcode, lpack in (dataset.get('lang_packs') or {}).items():
+        core_pack, detail_pack = split_lang_pack(lpack)
         lpath = langs_dir / f'lang_{lcode}.js'
-        lcontent = compile_lang_pack_js(lcode, lpack)
+        dpath = langs_dir / f'lang_{lcode}_detail.js'
+        lcontent = compile_lang_pack_js(lcode, core_pack)
+        dcontent = compile_lang_detail_pack_js(lcode, detail_pack)
         lpath.write_text(lcontent, encoding='utf-8')
-        lang_hashes[lcode] = hashlib.md5(lcontent.encode('utf-8')).hexdigest()[:8]
+        dpath.write_text(dcontent, encoding='utf-8')
+        lang_hashes[lcode] = (
+            hashlib.md5(lcontent.encode('utf-8')).hexdigest()[:8],
+            hashlib.md5(dcontent.encode('utf-8')).hexdigest()[:8],
+        )
         written_lang_files.append(lpath.name)
     for m_entry in (dataset.get('lang_manifest') or []):
-        h = lang_hashes.get(m_entry.get('code', ''))
-        if h:
-            m_entry['file'] = f"./langs/lang_{m_entry['code']}.js?v={h}"
+        hh = lang_hashes.get(m_entry.get('code', ''))
+        if hh:
+            m_entry['file'] = f"./langs/lang_{m_entry['code']}.js?v={hh[0]}"
+            m_entry['detailFile'] = f"./langs/lang_{m_entry['code']}_detail.js?v={hh[1]}"
     legacy_en = docs_dir / 'lang_en.js'
     if legacy_en.exists():
         legacy_en.unlink()
