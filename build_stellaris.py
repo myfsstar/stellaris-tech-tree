@@ -1889,21 +1889,42 @@ def extract_unlockable_details(
             return ''
         tags: list[str] = []
         neg_cloning = False
+        has_only_always = True
+
+        bool_tag_map = {
+            'is_regular_empire': ('Regular Empire' if is_en else '普通帝国'),
+            'is_gestalt': ('Gestalt' if is_en else '格式塔'),
+            'is_machine_empire': ('Machine' if is_en else '机械智能'),
+            'is_individual_machine': ('Individualist Machine' if is_en else '个体机械'),
+            'is_hive_empire': ('Hive Mind' if is_en else '蜂巢思维'),
+            'is_megacorp': ('MegaCorp' if is_en else '巨型企业'),
+            'is_corporate_government': ('Corporate' if is_en else '企业政体'),
+            'is_democratic_authority': ('Democratic' if is_en else '民主制'),
+            'is_wilderness_empire': ('Wilderness' if is_en else '荒野生态'),
+            'is_worker_coop_empire': ('Worker Coop' if is_en else '工人合作社'),
+            'is_capital': ('Capital' if is_en else '首都'),
+            'is_cyber_imperial': ('Cybernetic Imperial' if is_en else '义体帝制'),
+            'game_start_auto_mod_empire': ('Auto-Mod Empire' if is_en else '开局自动改造'),
+            'has_knights_zone': ('Knights Order' if is_en else '骑士团'),
+            'has_cosmic_storms_dlc': ('Cosmic Storms' if is_en else '宇宙风暴DLC'),
+        }
 
         def _walk_pot(blk: list[Any], neg: bool = False) -> None:
-            nonlocal neg_cloning
+            nonlocal neg_cloning, has_only_always
             for item in blk:
                 if item[0] != 'kv':
                     continue
                 k, val = item[1], item[3]
                 if k in ('NOT', 'NOR', 'NAND') and isinstance(val, list):
+                    has_only_always = False
                     _walk_pot(val, not neg)
                     continue
                 if k in ('AND', 'OR', 'owner', 'owner?', 'planet', 'from', 'root') and isinstance(val, list):
                     _walk_pot(val, neg)
                     continue
-                if k == 'exists':
+                if k == 'exists' or (k == 'always' and val == 'yes'):
                     continue
+                has_only_always = False
                 if isinstance(val, str):
                     if k == 'has_cloning_tradition':
                         if (val == 'no' and not neg) or (val == 'yes' and neg):
@@ -1911,30 +1932,40 @@ def extract_unlockable_details(
                         else:
                             lbl = loc.get('tradition_cloning') or ('Cloning' if is_en else '克隆传统')
                             tags.append(lbl)
-                    elif k in ('has_tradition', 'has_active_tradition', 'has_swapped_tradition', 'has_civic', 'has_valid_civic', 'has_origin', 'has_technology', 'has_ascension_perk', 'has_ethic', 'has_authority'):
+                    elif k in ('has_tradition', 'has_active_tradition', 'has_swapped_tradition', 'has_civic', 'has_valid_civic', 'has_origin', 'has_technology', 'has_ascension_perk', 'has_ethic', 'has_authority', 'has_modifier', 'has_active_tenet', 'has_deposit', 'is_planet_class'):
                         if not neg:
                             lbl = loc.get(val) or loc_lower.get(val.lower()) or ''
                             if lbl and len(lbl) <= 24:
                                 tags.append(lbl)
-                    elif k == 'has_country_flag' and 'clone_army' in val:
-                        tags.append('Clone Army' if is_en else '克隆军')
-                    elif k in ('is_gestalt', 'is_machine_empire', 'is_hive_empire', 'is_megacorp', 'is_wilderness_empire') and val == 'yes' and not neg:
-                        tmap = {
-                            'is_gestalt': ('Gestalt' if is_en else '格式塔'),
-                            'is_machine_empire': ('Machine' if is_en else '机械智能'),
-                            'is_hive_empire': ('Hive Mind' if is_en else '蜂巢思维'),
-                            'is_megacorp': ('MegaCorp' if is_en else '巨型企业'),
-                            'is_wilderness_empire': ('Wilderness' if is_en else '荒野生态'),
-                        }
-                        tags.append(tmap[k])
+                    elif k == 'has_edict' and not neg:
+                        lbl = loc.get(f'edict_{val}') or loc.get(val) or ''
+                        if lbl and len(lbl) <= 24:
+                            tags.append(lbl)
+                    elif k == 'capital_tier' and not neg:
+                        tags.append(f'Tier {val} Capital' if is_en else f'{val}级首府')
+                    elif k == 'has_country_flag' and not neg:
+                        if 'clone_army' in val:
+                            tags.append('Clone Army' if is_en else '克隆军')
+                        elif 'hall_module_propagation' in val:
+                            tags.append('Propagation Module' if is_en else '繁衍模块')
+                        elif 'virtuality_traditions_unlocked' in val:
+                            tags.append('Virtuality' if is_en else '虚拟化')
+                        elif 'synth_physical' in val:
+                            tags.append('Synthetic Physical' if is_en else '合成物理')
+                    elif k == 'has_star_flag' and val == 'storm_system' and not neg:
+                        tags.append('Storm System' if is_en else '风暴星系')
+                    elif k in bool_tag_map and val == 'yes' and not neg:
+                        tags.append(bool_tag_map[k])
 
         _walk_pot(pot_blk)
+        if has_only_always:
+            return ''
         uniq = list(dict.fromkeys(tags))
         if uniq:
             return ' + '.join(uniq[:2])
         if neg_cloning:
             return 'Base' if is_en else '基础'
-        return 'Conditional' if is_en else '条件'
+        return 'Special' if is_en else '特殊条件'
 
     effects: list[str] = []
     uncond_mod_keys = (
