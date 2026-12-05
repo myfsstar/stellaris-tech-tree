@@ -1967,29 +1967,128 @@ def extract_unlockable_details(
         if len(effects) >= 8:
             break
 
+    def _extract_pred_sets(pot_blk: Any) -> tuple[set[tuple[str, str]], set[tuple[str, str]]]:
+        pos_p: set[tuple[str, str]] = set()
+        neg_p: set[tuple[str, str]] = set()
+        if not isinstance(pot_blk, list):
+            return pos_p, neg_p
+
+        def _walk(blk: list[Any], neg: bool = False) -> None:
+            for item in blk:
+                if item[0] != 'kv':
+                    continue
+                k, val = item[1], item[3]
+                if k in ('NOT', 'NOR', 'NAND') and isinstance(val, list):
+                    _walk(val, not neg)
+                    continue
+                if k in ('AND', 'owner', 'owner?', 'planet', 'from', 'root') and isinstance(val, list):
+                    _walk(val, neg)
+                    continue
+                if k == 'OR':
+                    continue
+                if isinstance(val, str):
+                    if val == 'no':
+                        (pos_p if neg else neg_p).add((k, 'yes'))
+                    elif val == 'yes':
+                        (neg_p if neg else pos_p).add((k, 'yes'))
+                    else:
+                        (neg_p if neg else pos_p).add((k, val))
+
+        _walk(pot_blk)
+        return pos_p, neg_p
+
     if len(effects) < 8:
+        trig_records: list[dict[str, Any]] = []
         for mkey in triggered_mod_keys:
             for mblk in get_all(block, mkey):
                 if not isinstance(mblk, list):
                     continue
                 pot_blk = get_first(mblk, 'potential') or get_first(mblk, 'trigger')
                 cond_tag = _summarize_potential_tag(pot_blk) if pot_blk else ''
+                pos_p, neg_p = _extract_pred_sets(pot_blk)
                 mod_entries = [it for it in mblk if it[0] == 'kv' and it[1] not in skip_mod_keys]
                 nested_mod = get_first(mblk, 'modifier')
                 if isinstance(nested_mod, list):
                     mod_entries.extend(it for it in nested_mod if it[0] == 'kv' and it[1] not in skip_mod_keys)
                 for it in mod_entries:
                     eff = format_modifier_effect(it[1], it[3], local_vars, loc, loc_lower, lang=lang)
-                    if eff:
-                        tagged = f'[{cond_tag}] {eff}' if cond_tag else eff
-                        if tagged not in effects:
-                            effects.append(tagged)
-                    if len(effects) >= 8:
-                        break
-                if len(effects) >= 8:
-                    break
-            if len(effects) >= 8:
-                break
+                    if not eff:
+                        continue
+                    # Split formatted effect into label + numeric tail for compact exclusive merging
+                    m_val = re.search(r'\s+([+\-]?\d[\d.,]*%?)$', eff)
+                    val_str = m_val.group(1) if m_val else ''
+                    lbl_str = eff[:m_val.start()].strip() if m_val else eff
+                    trig_records.append({
+                        'mod_key': it[1],
+                        'eff': eff,
+                        'lbl': lbl_str,
+                        'val': val_str,
+                        'tag': cond_tag,
+                        'pos': pos_p,
+                        'neg': neg_p,
+                    })
+
+        # Group mutually-exclusive triggered branches of the same modifier key into one progression line
+        used_idx: set[int] = set()
+        for i, rec in enumerate(trig_records):
+            if i in used_idx or len(effects) >= 8:
+                continue
+            # Find all records with same mod_key that are mutually exclusive with at least one member of the cluster
+            cluster = [i]
+            changed = True
+            while changed:
+                changed = False
+                for j, other in enumerate(trig_records):
+                    if j in used_idx or j in cluster or other['mod_key'] != rec['mod_key']:
+                        continue
+                    is_mutex = any(
+                        bool((trig_records[c]['pos'] & other['neg']) or (trig_records[c]['neg'] & other['pos']))
+                        for c in cluster
+                    )
+                    if is_mutex:
+                        cluster.append(j)
+                        changed = True
+
+            if len(cluster) >= 2 and all(trig_records[c]['val'] for c in cluster):
+                for c in cluster:
+                    used_idx.add(c)
+                items_c = [trig_records[c] for c in cluster]
+                base_tags = {'Base', '基础'}
+                items_c.sort(key=lambda x: (0 if x['tag'] in base_tags else 1, len(x['pos']), x['val']))
+                primary = items_c[0]
+                rest = items_c[1:]
+                # Deduplicate identical tag+val pairs
+                seen_tv: set[tuple[str, str]] = set()
+                parts_str: list[str] = []
+                for r_it in rest:
+                    tv = (r_it['tag'], r_it['val'])
+                    if tv in seen_tv:
+                        continue
+                    seen_tv.add(tv)
+                    parts_str.append(f"{r_it['tag']}: {r_it['val']}" if r_it['tag'] else r_it['val'])
+                if parts_str:
+                    joined = ' / '.join(parts_str)
+                    if primary['tag'] and primary['tag'] not in base_tags:
+                        merged = (
+                            f"[{primary['tag']}] {primary['eff']} ({joined})"
+                            if is_en
+                            else f"[{primary['tag']}] {primary['eff']}（{joined}）"
+                        )
+                    else:
+                        merged = (
+                            f"{primary['eff']} ({joined})"
+                            if is_en
+                            else f"{primary['eff']}（{joined}）"
+                        )
+                else:
+                    merged = primary['eff']
+                if merged not in effects:
+                    effects.append(merged)
+            else:
+                used_idx.add(i)
+                tagged = f"[{rec['tag']}] {rec['eff']}" if rec['tag'] else rec['eff']
+                if tagged not in effects:
+                    effects.append(tagged)
 
     # Custom tooltips in effect / on_finished / on_built / triggered_desc blocks
     if len(effects) < 8:
